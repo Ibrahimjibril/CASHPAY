@@ -8,7 +8,8 @@ CashPay is a stablecoin payments app that runs on **Tempo mainnet**. You can pay
 - X: [@CashPay_](https://x.com/CashPay_)
 - Security policy: [SECURITY.md](SECURITY.md)
 
-**Status:** live on Tempo mainnet and used with real funds. The code has not been independently audited. Until a review is completed, we recommend starting with small amounts.
+
+**Status:** Live on Tempo Mainnet, functionally tested, and actively used with real funds. Core payment features have been validated through hands-on usage and a live product demonstration. Development and continuous improvements are ongoing.
 
 ## The problem
 

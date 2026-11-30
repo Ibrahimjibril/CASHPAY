@@ -240,3 +240,61 @@ The browser is never trusted to say a payment succeeded. After a payment is sent
       u/[username]/                 public profile
       api/                          server routes (payments, claim, refund, cron, notifications, passkey, ...)
     lib/                            db, auth, tokens, Tempo helpers, escrow, refund, email, i18n
+
+## Business Model
+
+CashPay is building a simple and accessible payment layer for the social internet, helping individuals and businesses send and receive digital dollars without the usual complexity of crypto payments.
+
+### Revenue Model
+
+CashPay currently operates without charging users a service fee.
+
+As the platform grows, our planned monetization strategy is to introduce small, transparent service fees on eligible transactions.
+
+Our goal is to keep everyday payments affordable while building a sustainable business model.
+
+### Target Customers
+
+CashPay is designed for five primary user groups:
+
+- **Individuals:** People who want to send and receive digital dollars easily through social identities.
+- **Content Creators:** Creators who receive payments, tips, and support from their communities.
+- **Freelancers:** Independent workers who need a simple way to receive payments without sharing complicated wallet addresses.
+- **Online Communities:** Groups and communities that distribute rewards, contributions, and payments to members.
+- **Businesses:** Teams and organizations that need efficient ways to distribute payments to multiple recipients.
+
+### Go-to-Market Strategy
+
+CashPay plans to grow through:
+
+1. **Community Adoption:** Introducing CashPay to online communities and social platforms where digital payments are relevant.
+2. **Creator and Freelancer Communities:** Reaching users who regularly receive payments from different people.
+3. **Referral Growth:** Encouraging users to invite others through shareable payment and claim links.
+4. **Business Adoption:** Introducing Bulk Send to businesses and organizations that need to pay multiple recipients.
+5. **Platform Integrations:** Exploring integrations with messaging and social platforms as the product develops.
+
+### Competitive Positioning
+
+CashPay differentiates itself by focusing on social identity-based payments rather than requiring users to manually manage complex wallet addresses.
+
+Its key capabilities include:
+
+- Username and social identity-based payments.
+- Embedded wallet onboarding.
+- Claim links for recipients who have not registered.
+- Multi-recipient Bulk Send.
+- Stablecoin payments built on Tempo.
+
+This combination aims to make digital dollar payments more accessible to everyday internet users.
+
+### Long-Term Vision
+
+CashPay aims to become a trusted payment layer for the social internet, making it easier for individuals, creators, freelancers, communities, and businesses to move digital dollars through familiar online identities.
+
+### Current Business Status
+
+CashPay is live on Tempo mainnet.
+
+The platform currently does not charge service fees. Monetization through small, transparent transaction fees is a planned future strategy.
+
+Customer acquisition, business partnerships, and revenue generation remain areas for future growth and validation.

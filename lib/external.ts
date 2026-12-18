@@ -1,9 +1,10 @@
-import { CHAIN_ID } from "@/lib/money";
+import { NETWORKS, type NetworkId } from "@/lib/networks";
 
 const NO_TEMPO = "Your wallet doesn't support the Tempo network. Use MetaMask, Rabby or OKX, or sign in with Google, email or X.";
 
-async function ensureTempo(provider: any) {
-  const hex = "0x" + CHAIN_ID.toString(16);
+async function ensureTempo(provider: any, network: NetworkId = "tempo") {
+  const N = NETWORKS[network];
+  const hex = "0x" + N.chainId.toString(16);
   try {
     await provider.request({ method: "wallet_switchEthereumChain", params: [{ chainId: hex }] });
     return;
@@ -15,10 +16,10 @@ async function ensureTempo(provider: any) {
       method: "wallet_addEthereumChain",
       params: [{
         chainId: hex,
-        chainName: "Tempo",
-        nativeCurrency: { name: "USD", symbol: "USD", decimals: 18 },
-        rpcUrls: ["https://rpc.tempo.xyz"],
-        blockExplorerUrls: ["https://explore.mainnet.tempo.xyz"],
+        chainName: N.name,
+        nativeCurrency: network === "arc" ? { name: "USDC", symbol: "USDC", decimals: 18 } : { name: "USD", symbol: "USD", decimals: 18 },
+        rpcUrls: [N.rpcUrl],
+        blockExplorerUrls: [N.explorer],
       }],
     });
   } catch (e: any) {
@@ -28,8 +29,8 @@ async function ensureTempo(provider: any) {
 }
 
 // A normal EVM token transfer from an external wallet. On Tempo, a TIP-20 transfer pays its network fee in the token being sent.
-export async function sendExternalTransfer(provider: any, from: string, token: string, data: string): Promise<string> {
-  await ensureTempo(provider);
+export async function sendExternalTransfer(provider: any, from: string, token: string, data: string, network: NetworkId = "tempo"): Promise<string> {
+  await ensureTempo(provider, network);
   const h = await provider.request({ method: "eth_sendTransaction", params: [{ from, to: token, data, value: "0x0" }] });
   if (!h) throw new Error("No transaction hash returned");
   return String(h);

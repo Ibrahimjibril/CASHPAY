@@ -154,6 +154,7 @@ export default function Send() {
     setBals({});
     setMsg("");
     try { localStorage.setItem("cashpay_network", n); } catch {}
+    try { document.cookie = "cashpay_network=" + n + "; path=/; max-age=31536000; samesite=lax"; } catch {}
   }
 
   function review() {

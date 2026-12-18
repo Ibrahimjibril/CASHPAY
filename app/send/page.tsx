@@ -10,7 +10,7 @@ import { usePasskey } from "@/app/components/PasskeyProvider";
 import PasskeyGate from "@/app/components/PasskeyGate";
 import { REQUIRE_PASSKEY, hasPasskey } from "@/lib/passkey";
 import { CHAIN_ID, parseUnits6, encodeTransfer, isAddress, maxSendable } from "@/lib/money";
-import { tokenBySymbol } from "@/lib/tokens";
+import { NETWORKS, DEFAULT_NETWORK, isNetworkId, tokenOn, type NetworkId } from "@/lib/networks";
 import { injectedProvider, sendExternalTransfer } from "@/lib/external";
 import { toSite, CLAIM_DAYS } from "@/lib/site";
 
@@ -32,7 +32,11 @@ export default function Send() {
 
   const [me, setMe] = useState<{ wallet_address: string | null } | null>(null);
   const [bals, setBals] = useState<Record<string, string>>({});
-  const [tok, setTok] = useState("OUSD");
+  const [network, setNetwork] = useState<NetworkId>(() => {
+    if (typeof window === "undefined") return DEFAULT_NETWORK;
+    try { const v = localStorage.getItem("cashpay_network"); return isNetworkId(v) ? v : DEFAULT_NETWORK; } catch { return DEFAULT_NETWORK; }
+  });
+  const [tok, setTok] = useState(NETWORKS[network].defaultToken);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Person[]>([]);
   const [to, setTo] = useState<Recipient | null>(null);
@@ -77,9 +81,9 @@ export default function Send() {
     api("/api/profile").then((r) => r.json()).then((d) => {
       if (!d.profile) router.replace("/dashboard"); else setMe(d.profile);
     });
-    api("/api/balance").then((r) => r.json()).then((d) => {
+    api("/api/balance?network=" + network).then((r) => r.json()).then((d) => {
       const m: Record<string, string> = {};
-      let best = "OUSD";
+      let best = NETWORKS[network].defaultToken;
       let hi = BigInt(-1);
       for (const x of d.tokens || []) {
         m[x.symbol] = x.balance;
@@ -88,10 +92,10 @@ export default function Send() {
       }
       setBals(m);
       const want = new URLSearchParams(window.location.search).get("token")?.toUpperCase();
-      setTok(want && tokenBySymbol(want) ? want : best);
+      setTok(want && tokenOn(network, want) ? want : best);
     }).catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, authenticated]);
+  }, [ready, authenticated, network]);
 
   useEffect(() => {
     if (!ready || !authenticated || !me || prefilled) return;
@@ -143,6 +147,15 @@ export default function Send() {
     setBusy(false);
   }
 
+  function switchNetwork(n: NetworkId) {
+    if (n === network) return;
+    setNetwork(n);
+    setTok(NETWORKS[n].defaultToken);
+    setBals({});
+    setMsg("");
+    try { localStorage.setItem("cashpay_network", n); } catch {}
+  }
+
   function review() {
     if (REQUIRE_PASSKEY && !hasPasskey(user)) { setMsg(""); setNeedKey(true); return; }
     setMsg("");
@@ -152,12 +165,13 @@ export default function Send() {
     const bal = parseUnits6(bals[tok] || "0") ?? BigInt(0);
     if (units > bal) return setMsg(`You don't have enough ${tok} to complete this payment.`);
     if (me?.wallet_address && to.address.toLowerCase() === me.wallet_address.toLowerCase()) return setMsg("You can't send money to yourself.");
+    if (network === "arc" && to.escrowId) return setMsg("Email and X payments on Arc aren't available yet. Use a username or wallet address, or switch to Tempo.");
     setStep("review");
   }
 
   async function confirm() {
     const units = parseUnits6(amount);
-    const T = tokenBySymbol(tok);
+    const T = tokenOn(network, tok);
     if (!to || !units || !T) return;
     if (!(await passkey.confirmTx())) { setMsg("Fingerprint confirmation is needed to send money."); return; }
     setStep("sending");
@@ -165,7 +179,11 @@ export default function Send() {
     let hash = "";
     try {
       const embedded: any = wallets.find((w: any) => w.walletClientType === "privy");
-      if (embedded) {
+      if (embedded && network === "arc") {
+        if (me?.wallet_address && embedded.address.toLowerCase() !== me.wallet_address.toLowerCase()) throw new Error("Wallet mismatch");
+        const provider = await embedded.getEthereumProvider();
+        hash = await sendExternalTransfer(provider, embedded.address, T.address, encodeTransfer(to.address, units), "arc");
+      } else if (embedded) {
         if (me?.wallet_address && embedded.address.toLowerCase() !== me.wallet_address.toLowerCase()) throw new Error("Wallet mismatch");
         const out: any = await sendTransaction({
           transaction: { type: 118, chainId: CHAIN_ID, feeToken: T.address, calls: [{ to: T.address, data: encodeTransfer(to.address, units) }] },
@@ -188,7 +206,7 @@ export default function Send() {
           provider = inj.provider;
           from = inj.address;
         }
-        hash = await sendExternalTransfer(provider, from, T.address, encodeTransfer(to.address, units));
+        hash = await sendExternalTransfer(provider, from, T.address, encodeTransfer(to.address, units), network);
       }
     } catch (e: any) {
       const detail = String(e?.shortMessage || e?.message || e).slice(0, 220);
@@ -202,7 +220,7 @@ export default function Send() {
     try {
       const r = await api("/api/payments", {
         method: "POST",
-        body: JSON.stringify({ txHash: hash, to: to.address, amount, memo, recipientEmail: to.email, escrowId: to.escrowId, token: T.address }),
+        body: JSON.stringify({ txHash: hash, to: to.address, amount, memo, recipientEmail: to.email, escrowId: to.escrowId, token: T.address, network }),
       });
       d = await r.json();
     } catch {}
@@ -214,9 +232,10 @@ export default function Send() {
 
   if (!ready || !authenticated || !me) return <Loader />;
 
+  const NN = NETWORKS[network].name.replace(" Mainnet", "");
   const statusText: Record<string, string> = {
-    CONFIRMED: "✓ Confirmed on Tempo",
-    SUBMITTED: "Sent. Tempo is taking a moment to confirm.",
+    CONFIRMED: `✓ Confirmed on ${NN}`,
+    SUBMITTED: `Sent. ${NN} is taking a moment to confirm.`,
     MISMATCH: "Sent. We're double-checking the details.",
     FAILED: "This payment did not go through.",
   };
@@ -277,7 +296,7 @@ export default function Send() {
             <div className="amt">${amount}</div>
             <p>To: <b>{to.label}</b></p>
             {to.sub && <p className="small">{to.sub}</p>}
-            <p className="small">Network: Tempo · Asset: {tok}</p>
+            <p className="small">Network: {NETWORKS[network].name} · Asset: {tok}</p>
             {memo && <p className="small">Message: “{memo}”</p>}
             {to.x && <p className="small">@{to.x} will claim this by signing in with X.</p>}
             {to.escrowId && <p className="small">If it isn't claimed within {CLAIM_DAYS} days, the money returns to your wallet.</p>}
@@ -293,7 +312,15 @@ export default function Send() {
         <>
           <h1 className="h-sm">Send money</h1>
           <div className="form">
-            <TokenPicker value={tok} onChange={setTok} balances={bals} />
+            <div style={{ width: "100%" }}>
+              <div className="small" style={{ fontWeight: 600, marginBottom: 6, textAlign: "left" }}>Network</div>
+              <div className="chips" style={{ marginTop: 0 }}>
+                {(["arc", "tempo"] as NetworkId[]).map((n) => (
+                  <button key={n} type="button" className="chip" aria-pressed={network === n} onClick={() => switchNetwork(n)} style={network === n ? { borderColor: "#0E7C66", color: "#0E7C66", fontWeight: 700 } : undefined}>{NETWORKS[n].name}</button>
+                ))}
+              </div>
+            </div>
+            <TokenPicker value={tok} onChange={setTok} balances={bals} tokens={NETWORKS[network].tokens} />
             {to ? (
               <div className="card">
                 <b>{to.label}</b> {to.sub && <span className="small">· {to.sub}</span>}

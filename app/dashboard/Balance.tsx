@@ -18,7 +18,7 @@ export default function Balance({ getToken }: { getToken: () => Promise<string |
       if (!r.ok) throw new Error(d.error);
       setData(d);
     } catch {
-      setErr("Tempo is taking longer than expected. Please try again.");
+      setErr("The network is taking longer than expected. Please try again.");
     }
     setLoading(false);
   }

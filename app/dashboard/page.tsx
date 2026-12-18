@@ -1,4 +1,5 @@
 "use client";
+import NetworkPill from "@/app/components/NetworkPill";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -197,9 +198,7 @@ export default function Dashboard() {
               <button aria-label="Refresh" className={refreshing ? "spin" : ""} onClick={refresh}><Icon name="refresh" size={16} /></button>
             </div>
           )}
-          <a className="cp-pill" href={d.explorerUrl} target="_blank" rel="noreferrer">
-            <img src="/tempo-icon.svg" alt="" width={20} height={20} style={{ borderRadius: 6 }} />{t("tempoNet")}<Icon name="chevR" size={16} />
-          </a>
+          <NetworkPill className="cp-pill" />
         </div>
       </div>
 

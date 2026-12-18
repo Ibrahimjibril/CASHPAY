@@ -71,7 +71,7 @@ export default function WalletPage() {
       <div className="cp-welcome">
         <div>
           <h1>My <span>{t("nav_wallet")}</span></h1>
-          <p>Your money on Tempo, in one place.{updated ? ` Updated ${updated}.` : ""}</p>
+          <p>Your money, in one place.{updated ? ` Updated ${updated}.` : ""}</p>
         </div>
         <button className={`cp-btn${spin ? " spin" : ""}`} onClick={refresh} disabled={spin}>
           <Icon name="refresh" size={16} /> {spin ? "Refreshing…" : "Refresh"}

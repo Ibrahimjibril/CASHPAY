@@ -96,7 +96,7 @@ export default function WalletPage() {
       <div className="cp-panel" style={{ marginTop: 14 }}>
         <div className="cp-ph"><h2><Icon name="download" size={22} /> Receive</h2></div>
         <p className="cp-muted" style={{ margin: "0 0 10px", fontSize: 13 }}>
-          Send USDT, USDC, OUSD or pathUSD on the <b>Tempo</b> network to this address. Other networks are not supported.
+          Send USDC on the <b>Arc</b> network, or USDT, USDC.e, OUSD or pathUSD on the <b>Tempo</b> network, to this address. Make sure the network matches the token. Other networks are not supported.
         </p>
         <div className="wl-addr">{address || "—"}</div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 12 }}>

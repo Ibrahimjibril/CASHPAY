@@ -1,10 +1,12 @@
 import { NextResponse } from "next/server";
 import { sql } from "@/lib/db";
 import { getPrivy, getUserId } from "@/lib/auth";
-import { TEMPO, getTokenBalance, formatUnits } from "@/lib/tempo";
-import { TOKENS } from "@/lib/tokens";
+import { getTokenBalance, formatUnits } from "@/lib/tempo";
+import { NETWORKS, parseNetwork } from "@/lib/networks";
 
 export async function GET(req: Request) {
+  const network = parseNetwork(new URL(req.url).searchParams.get("network")) ?? "tempo";
+  const TOKENS = NETWORKS[network].tokens;
   const userId = await getUserId(req);
   if (!userId) return NextResponse.json({ error: "Please sign in." }, { status: 401 });
 
@@ -26,11 +28,11 @@ export async function GET(req: Request) {
   let failed = 0;
   const list: bigint[] = await Promise.all(
     TOKENS.map(async (t) => {
-      try { return await getTokenBalance(t.address, address as string); } catch { failed++; return BigInt(0); }
+      try { return await getTokenBalance(t.address, address as string, network); } catch { failed++; return BigInt(0); }
     })
   );
   if (failed === TOKENS.length) {
-    return NextResponse.json({ error: "Tempo is taking longer than expected. We're checking." }, { status: 502 });
+    return NextResponse.json({ error: `${NETWORKS[network].name} is taking longer than expected. We're checking.` }, { status: 502 });
   }
   const sum = list.reduce((a, b) => a + b, BigInt(0));
   return NextResponse.json({
@@ -39,6 +41,6 @@ export async function GET(req: Request) {
       symbol: t.symbol, name: t.name, sub: t.sub, address: t.address,
       balance: formatUnits(list[i], 6, 6), display: formatUnits(list[i], 6, 4),
     })),
-    explorerUrl: `${TEMPO.explorer}/address/${address}`,
+    explorerUrl: `${NETWORKS[network].explorer}/address/${address}`,
   });
 }

@@ -1,3 +1,5 @@
+import { NETWORKS, type NetworkId } from "@/lib/networks";
+
 export const TEMPO = {
   chainId: 4217,
   rpcUrl: process.env.TEMPO_RPC_URL || "https://rpc.tempo.xyz",
@@ -9,9 +11,9 @@ export const TOKENS = [
   { symbol: "OUSD", address: "0x20c0" + "0".repeat(20) + "6a37da5c996874be", decimals: 6 },
 ];
 
-export async function getTokenBalance(token: string, owner: string): Promise<bigint> {
+export async function getTokenBalance(token: string, owner: string, network: NetworkId = "tempo"): Promise<bigint> {
   const data = "0x70a08231" + owner.slice(2).toLowerCase().padStart(64, "0");
-  const res = await fetch(TEMPO.rpcUrl, {
+  const res = await fetch(NETWORKS[network].rpcUrl, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_call", params: [{ to: token, data }, "latest"] }),
@@ -31,8 +33,8 @@ export function formatUnits(v: bigint, decimals = 6, places = 2) {
 
 export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-export async function getReceipt(hash: string): Promise<any | null> {
-  const res = await fetch(TEMPO.rpcUrl, {
+export async function getReceipt(hash: string, network: NetworkId = "tempo"): Promise<any | null> {
+  const res = await fetch(NETWORKS[network].rpcUrl, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_getTransactionReceipt", params: [hash] }),

@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { sql } from "@/lib/db";
 import { getUserId } from "@/lib/auth";
-import { TEMPO, getTokenBalance, formatUnits } from "@/lib/tempo";
-import { TOKENS } from "@/lib/tokens";
+import { getTokenBalance, formatUnits } from "@/lib/tempo";
+import { NETWORKS } from "@/lib/networks";
+import { networkFromRequest } from "@/lib/netreq";
 import { incomingTransfers } from "@/lib/chain";
 
 const DAY = 86400000;
@@ -14,6 +15,8 @@ const pct = (cur: number, prev: number) => (prev > 0 ? Math.round(((cur - prev) 
 type Ev = { id: string; kind: "sent" | "received" | "claimed"; tip: boolean; amount: number; ts: number; status: string; who: string };
 
 export async function GET(req: Request) {
+  const network = networkFromRequest(req);
+  const TOKENS = NETWORKS[network].tokens;
   const userId = await getUserId(req);
   if (!userId) return NextResponse.json({ error: "Please sign in." }, { status: 401 });
 
@@ -23,7 +26,7 @@ export async function GET(req: Request) {
   const w = wallet || "none";
 
   const [balList, rows]: any[] = await Promise.all([
-    Promise.all(TOKENS.map((t) => (wallet ? getTokenBalance(t.address, wallet).catch(() => BigInt(0)) : Promise.resolve(BigInt(0))))),
+    Promise.all(TOKENS.map((t) => (wallet ? getTokenBalance(t.address, wallet, network).catch(() => BigInt(0)) : Promise.resolve(BigInt(0))))),
     sql`
       select p.id, p.amount, p.memo, p.status, p.created_at, p.sender_id, p.recipient_address, p.recipient_email, p.recipient_x,
              p.claim_status, p.claim_amount, p.claimed_at, p.claimed_by, p.tx_hash, p.claim_tx,
@@ -31,7 +34,7 @@ export async function GET(req: Request) {
       from payments p
       join users su on su.id = p.sender_id
       left join users ru on lower(ru.wallet_address) = p.recipient_address
-      where p.sender_id = ${userId} or p.recipient_address = ${w} or p.claimed_by = ${userId}
+      where (p.sender_id = ${userId} or p.recipient_address = ${w} or p.claimed_by = ${userId}) and p.network = ${network}
       order by p.created_at desc
       limit 300`,
   ]);
@@ -55,7 +58,7 @@ export async function GET(req: Request) {
   }
   const known = new Set<string>();
   for (const r of rows) { if (r.tx_hash) known.add(String(r.tx_hash).toLowerCase()); if (r.claim_tx) known.add(String(r.claim_tx).toLowerCase()); }
-  for (const x of await incomingTransfers(wallet, new URL(req.url).searchParams.get("fresh") === "1")) {
+  for (const x of (network === "tempo" ? await incomingTransfers(wallet, new URL(req.url).searchParams.get("fresh") === "1") : [])) {
     if (known.has(x.hash)) continue;
     evs.push({ id: `x-${x.hash}-${x.logIndex}`, kind: "received", tip: false, amount: x.amount, ts: x.ts, status: "CONFIRMED", who: short(x.sender) });
   }
@@ -124,7 +127,7 @@ export async function GET(req: Request) {
 
   return NextResponse.json({
     profile: { username: me[0].username, displayName: me[0].display_name, wallet },
-    explorerUrl: wallet ? `${TEMPO.explorer}/address/${wallet}` : TEMPO.explorer,
-    badge, stats, spark, series, tokens, txs,
+    explorerUrl: wallet ? `${NETWORKS[network].explorer}/address/${wallet}` : NETWORKS[network].explorer,
+    badge, stats, spark, series, tokens, txs, network,
   });
 }

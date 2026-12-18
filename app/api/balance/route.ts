@@ -2,10 +2,11 @@ import { NextResponse } from "next/server";
 import { sql } from "@/lib/db";
 import { getPrivy, getUserId } from "@/lib/auth";
 import { getTokenBalance, formatUnits } from "@/lib/tempo";
-import { NETWORKS, parseNetwork } from "@/lib/networks";
+import { NETWORKS } from "@/lib/networks";
+import { networkFromRequest } from "@/lib/netreq";
 
 export async function GET(req: Request) {
-  const network = parseNetwork(new URL(req.url).searchParams.get("network")) ?? "tempo";
+  const network = networkFromRequest(req);
   const TOKENS = NETWORKS[network].tokens;
   const userId = await getUserId(req);
   if (!userId) return NextResponse.json({ error: "Please sign in." }, { status: 401 });

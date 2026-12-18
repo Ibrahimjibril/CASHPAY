@@ -1,13 +1,15 @@
 import { NextResponse } from "next/server";
 import { sql } from "@/lib/db";
 import { getUserId } from "@/lib/auth";
-import { TEMPO } from "@/lib/tempo";
+import { NETWORKS } from "@/lib/networks";
+import { networkFromRequest } from "@/lib/netreq";
 import { symbolOf } from "@/lib/tokens";
 import { incomingTransfers } from "@/lib/chain";
 
 const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 
 export async function GET(req: Request) {
+  const network = networkFromRequest(req);
   const userId = await getUserId(req);
   if (!userId) return NextResponse.json({ error: "Please sign in." }, { status: 401 });
 
@@ -21,11 +23,11 @@ export async function GET(req: Request) {
       from payments p
       join users su on su.id = p.sender_id
       left join users ru on lower(ru.wallet_address) = p.recipient_address
-      where p.sender_id = ${userId} or p.recipient_address = ${wallet}
+      where (p.sender_id = ${userId} or p.recipient_address = ${wallet}) and p.network = ${network}
       order by p.created_at desc
       limit 50`,
     sql`select claim_tx from payments where claimed_by = ${userId} and claim_tx is not null`,
-    incomingTransfers(wallet, new URL(req.url).searchParams.get("fresh") === "1"),
+    network === "tempo" ? incomingTransfers(wallet, new URL(req.url).searchParams.get("fresh") === "1") : Promise.resolve([]),
   ]);
 
   const paymentItems = rows.map((r: any) => {
@@ -44,7 +46,7 @@ export async function GET(req: Request) {
       claimable: sent && !!(r.recipient_email || r.recipient_x),
       claimStatus: r.claim_status,
       expiresAt: r.expires_at,
-      token: symbolOf(r.token),
+      token: NETWORKS[network].tokens.find((t) => t.address.toLowerCase() === String(r.token).toLowerCase())?.symbol || symbolOf(r.token),
     };
   });
 
@@ -75,5 +77,5 @@ export async function GET(req: Request) {
     .sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
     .slice(0, 80);
 
-  return NextResponse.json({ items, explorer: TEMPO.explorer });
+  return NextResponse.json({ items, explorer: NETWORKS[network].explorer, network });
 }

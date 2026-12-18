@@ -2,9 +2,9 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { sql } from "@/lib/db";
 import { getUserId } from "@/lib/auth";
-import { TEMPO, getReceipt, matchesTransfer, sleep } from "@/lib/tempo";
+import { getReceipt, matchesTransfer, sleep } from "@/lib/tempo";
 import { parseUnits6 } from "@/lib/money";
-import { DEFAULT_TOKEN, tokenByAddress, tokenBySymbol } from "@/lib/tokens";
+import { NETWORKS, explorerTxUrl, tokenByAddressOn, tokenOn, type NetworkId } from "@/lib/networks";
 import { notifyRecipient } from "@/lib/notify";
 
 
@@ -20,11 +20,12 @@ const Body = z.object({
   
   escrowId: z.string().regex(UUID).optional(),
   token: z.string().regex(/^0x[0-9a-fA-F]{40}$/).optional(),
+  network: z.enum(["arc", "tempo"]).optional(),
 });
 
-async function verify(hash: string, from: string, to: string, units: bigint, token: string) {
+async function verify(hash: string, from: string, to: string, units: bigint, token: string, network: NetworkId) {
   for (let i = 0; i < 5; i++) {
-    const r = await getReceipt(hash).catch(() => null);
+    const r = await getReceipt(hash, network).catch(() => null);
     if (r) {
       if (r.status !== "0x1") return "FAILED";
       return matchesTransfer(r, token, from, to, units) ? "CONFIRMED" : "MISMATCH";
@@ -46,8 +47,9 @@ export async function POST(req: Request) {
   const amount = parsed.data.amount.trim();
   const memo = parsed.data.memo || null;
   let recipientEmail: string | null = parsed.data.recipientEmail ?? null;
-  if (parsed.data.token && !tokenByAddress(parsed.data.token)) return NextResponse.json({ error: "Unsupported asset." }, { status: 400 });
-  const token = (tokenByAddress(parsed.data.token) ?? tokenBySymbol(DEFAULT_TOKEN)!).address.toLowerCase();
+  const network: NetworkId = parsed.data.network ?? "tempo";
+  if (parsed.data.token && !tokenByAddressOn(network, parsed.data.token)) return NextResponse.json({ error: "Unsupported asset." }, { status: 400 });
+  const token = (tokenByAddressOn(network, parsed.data.token) ?? tokenOn(network, NETWORKS[network].defaultToken)!).address.toLowerCase();
   
   const units = parseUnits6(amount);
   if (!units || units <= BigInt(0)) return NextResponse.json({ error: "Invalid amount." }, { status: 400 });
@@ -68,10 +70,10 @@ export async function POST(req: Request) {
     if (e[0].email) recipientEmail = e[0].email;
   }
 
-  const explorerUrl = `${TEMPO.explorer}/tx/${hash}`;
+  const explorerUrl = explorerTxUrl(network, hash);
   let id: string;
 
-  const existing = await sql`select id, sender_id, status from payments where tx_hash = ${hash}`;
+  const existing = await sql`select id, sender_id, status from payments where tx_hash = ${hash} and network = ${network}`;
   if (existing[0]) {
     if (existing[0].sender_id !== userId) return NextResponse.json({ error: "Not allowed." }, { status: 403 });
     id = existing[0].id;
@@ -80,16 +82,16 @@ export async function POST(req: Request) {
     const rec = await sql`select id from users where lower(wallet_address) = ${to}`;
     const recipientId = rec[0]?.id ?? null;
     const ins = await sql`
-      insert into payments (sender_id, recipient_user_id, recipient_address, recipient_email, recipient_x, escrow_id, token, amount, memo, status, tx_hash)
-      values (${userId}, ${recipientId}, ${to}, ${recipientEmail}, ${recipientX}, ${escrowId}, ${token}, ${amount}, ${memo}, 'SUBMITTED', ${hash})
+      insert into payments (sender_id, recipient_user_id, recipient_address, recipient_email, recipient_x, escrow_id, token, amount, memo, status, tx_hash, network)
+      values (${userId}, ${recipientId}, ${to}, ${recipientEmail}, ${recipientX}, ${escrowId}, ${token}, ${amount}, ${memo}, 'SUBMITTED', ${hash}, ${network})
       on conflict do nothing
       returning id`;
-    id = ins[0]?.id ?? (await sql`select id from payments where tx_hash = ${hash}`)[0]?.id;
+    id = ins[0]?.id ?? (await sql`select id from payments where tx_hash = ${hash} and network = ${network}`)[0]?.id;
   }
 
-  const status = await verify(hash, from, to, units, token);
+  const status = await verify(hash, from, to, units, token, network);
   if (status !== "SUBMITTED") {
-    await sql`update payments set status = ${status}, confirmed_at = case when ${status} = 'CONFIRMED' then now() else null end where tx_hash = ${hash} and leg = 0`;
+    await sql`update payments set status = ${status}, confirmed_at = case when ${status} = 'CONFIRMED' then now() else null end where tx_hash = ${hash} and network = ${network} and leg = 0`;
   }
 
   let emailed = false;

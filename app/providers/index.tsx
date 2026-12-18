@@ -17,6 +17,14 @@ const tempoChain: any =
     blockExplorers: { default: { name: "Tempo Explorer", url: "https://explore.mainnet.tempo.xyz" } },
   });
 
+const arcChain: any = defineChain({
+  id: 5042,
+  name: "Arc",
+  nativeCurrency: { name: "USDC", symbol: "USDC", decimals: 18 },
+  rpcUrls: { default: { http: ["https://rpc.mainnet.arc.io"] } },
+  blockExplorers: { default: { name: "Arc Explorer", url: "https://explorer.arc.io" } },
+});
+
 const config: any = {
   loginMethods: ["google", "email", "twitter"],
   embeddedWallets: {
@@ -27,7 +35,7 @@ const config: any = {
         walletList: ["metamask", "okx_wallet", "coinbase_wallet", "phantom", "rainbow", "zerion", "wallet_connect_qr"] as any,
         walletChainType: "ethereum-only", theme: "light", accentColor: "#0E7C66" },
   defaultChain: tempoChain,
-  supportedChains: [tempoChain],
+  supportedChains: [tempoChain, arcChain],
 };
 
 // Turns normal <a href="/..."> clicks into instant client-side navigation (no full page reload).

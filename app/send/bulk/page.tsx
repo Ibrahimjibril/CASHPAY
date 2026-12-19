@@ -77,7 +77,7 @@ export default function BulkSend() {
     api("/api/profile").then((r) => r.json()).then((d) => {
       if (!d.profile) router.replace("/dashboard"); else setMe(d.profile);
     });
-    api("/api/balance").then((r) => r.json()).then((d) => {
+    api("/api/balance?network=tempo").then((r) => r.json()).then((d) => {
       const m: Record<string, string> = {};
       let best = "OUSD";
       let hi = BigInt(-1);

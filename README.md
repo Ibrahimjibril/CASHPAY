@@ -2,14 +2,14 @@
 
 **Social Internet Money.** Send, receive and manage digital dollars as easily as using the social internet.
 
-CashPay is a stablecoin payments app that runs on **Tempo mainnet**. You can pay a **@username**, an **email address**, an **X handle** or a **wallet address**. The person you pay does not need a wallet or any crypto knowledge: they sign in, a wallet is created for them, and the money is theirs. If nobody claims a payment within 15 days, it returns to the sender. and the users doest not need A cashpay Account already we make it easy for web2 and web3 guys
+CashPay is a stablecoin payments app that runs on **Arc mainnet** by default, with **Tempo mainnet** also supported. You can pay a **@username**, an **email address**, an **X handle** or a **wallet address**. The person you pay does not need a wallet or any crypto knowledge: they sign in, a wallet is created for them, and the money is theirs. If nobody claims a payment within 15 days, it returns to the sender. Recipients do not need an existing CashPay account, so it works for both web2 and web3 users.
 
 - Live app: https://www.cashpayt.xyz
 - X: [@CashPay_](https://x.com/CashPay_)
 - Security policy: [SECURITY.md](SECURITY.md)
 
 
-**Status:** Live on Tempo Mainnet, functionally tested, and actively used with real funds. Core payment features have been validated through hands-on usage and a live product demonstration. Development and continuous improvements are ongoing.
+**Status:** Live. Tempo Mainnet is functionally tested and has been used with real funds. Arc Mainnet is now the default network: sending to usernames and wallet addresses, balances, the dashboard and activity are implemented on it, but it has not been tested with real funds yet. Email and X claims, refunds and Bulk Send currently run on Tempo, and Arc support for them is in progress. Development and continuous improvements are ongoing.
 
 ## The problem
 
@@ -22,7 +22,7 @@ Paying someone online still means asking for bank details or a long wallet addre
 - **Stablecoins:** USDT, USDC, OUSD and pathUSD (TIP-20, 6 decimals). The sender chooses which one to use.
 - **Pay people who are not on CashPay yet.** The payment goes to a one-time escrow wallet. The recipient opens a claim link, signs in with the email or X account the payment was sent to, and the money is sent to their new wallet. If it is not claimed within 15 days, it can be returned to the sender.
 - **X accounts linked to CashPay** receive tips for their handle directly in their wallet, with no claim step.
-- **Bulk Send:** up to 20 recipients (wallets, emails, X handles, usernames) in one Tempo transaction with one signature and one network fee, with a note for each recipient. Each recipient is validated before sending.
+- **Bulk Send:** up to 20 recipients (wallets, emails, X handles, usernames) in one Tempo transaction with one signature and one network fee (runs on Tempo today; Arc support is in progress), with a note for each recipient. Each recipient is validated before sending.
 - **Tips** for CashPay users and X handles, with a shareable card.
 - **Wallet page** with balances per stablecoin, your receive address and history, including deposits sent from other wallets.
 - **Transactions and receipts**, notifications, profile with photo and linked accounts, and six languages (English, Chinese, French, Arabic, Hindi, Hausa).
@@ -38,7 +38,18 @@ This approach supports CashPay's simple onboarding experience and integrated fea
 
 The goal is simple: make sending and receiving digital money feel as easy as using the social internet.
 
-## Tempo mainnet
+## Networks
+
+CashPay is network-aware. Arc Mainnet is the default network and Tempo Mainnet is optional. The selected network is remembered in the browser, and every payment is stored with the network it was made on.
+
+### Arc mainnet (default)
+
+- Chain: Arc mainnet, chain id 5042. Default RPC: https://rpc.mainnet.arc.io. Explorer: https://explorer.arc.io.
+- USDC is the gas token. The USDC ERC-20 interface (6 decimals) is at 0x3600000000000000000000000000000000000000. The native balance uses 18 decimals, and both share one balance.
+- Payments are standard ERC-20 transfers sent from the user's Privy wallet. The server verifies the receipt and the Transfer log before a payment is marked CONFIRMED.
+- Supported on Arc today: sending to a username or wallet address, balances, dashboard and activity. Email and X claims, refunds and Bulk Send run on Tempo for now.
+
+### Tempo mainnet (optional)
 
 - Chain: Tempo mainnet, chain id 4217. Default RPC: https://rpc.tempo.xyz. Explorer: https://explore.mainnet.tempo.xyz.
 - Payments are Tempo transactions (type 118) whose network fee is paid in the stablecoin being sent, so users do not need a separate gas token.
@@ -61,7 +72,7 @@ The goal is simple: make sending and receiving digital money feel as easy as usi
 
 ## Transaction verification
 
-The browser is never trusted to say a payment succeeded. After a payment is sent, the server reads the transaction receipt from the Tempo RPC and checks the token Transfer logs (token contract, sender, recipient and amount). Only then is the payment marked `CONFIRMED`. Statuses are `SUBMITTED`, `CONFIRMED`, `FAILED` and `MISMATCH`. Payments are unique by (transaction hash, leg), so the same transaction cannot be recorded twice. Claims and refunds are verified from their receipts in the same way before they are marked as done.
+The browser is never trusted to say a payment succeeded. After a payment is sent, the server reads the transaction receipt from the RPC of the network the payment was made on and checks the token Transfer logs (token contract, sender, recipient and amount). Only then is the payment marked `CONFIRMED`. Statuses are `SUBMITTED`, `CONFIRMED`, `FAILED` and `MISMATCH`. Payments are unique by (transaction hash, leg), so the same transaction cannot be recorded twice. Claims and refunds are verified from their receipts in the same way before they are marked as done.
 
 ## Security
 
@@ -110,7 +121,7 @@ The browser is never trusted to say a payment succeeded. After a payment is sent
 
 - Next.js 15 (App Router), React 19, TypeScript
 - Privy v3 (embedded wallets, login, server wallets through `@privy-io/node`)
-- Tempo mainnet (chain id 4217) and viem
+- Arc mainnet (chain id 5042), Tempo mainnet (chain id 4217) and viem
 - Neon (serverless PostgreSQL)
 - Nodemailer (Gmail SMTP) or Resend for emails
 - Vercel (hosting and cron)
@@ -241,7 +252,7 @@ The browser is never trusted to say a payment succeeded. After a payment is sent
       claim/[id]/ batch/[hash]/     claim links and batch share pages
       u/[username]/                 public profile
       api/                          server routes (payments, claim, refund, cron, notifications, passkey, ...)
-    lib/                            db, auth, tokens, Tempo helpers, escrow, refund, email, i18n
+    lib/                            db, auth, networks, tokens, Tempo helpers, escrow, refund, email, i18n
 
 ## Business Model
 
@@ -285,7 +296,7 @@ Its key capabilities include:
 - Embedded wallet onboarding.
 - Claim links for recipients who have not registered.
 - Multi-recipient Bulk Send.
-- Stablecoin payments built on Tempo.
+- Stablecoin payments on Arc and Tempo.
 
 This combination aims to make digital dollar payments more accessible to everyday internet users.
 
@@ -295,7 +306,7 @@ CashPay aims to become a trusted payment layer for the social internet, making i
 
 ### Current Business Status
 
-CashPay is live on Tempo mainnet.
+CashPay is live, with Arc as the default network and Tempo also supported.
 
 The platform currently does not charge service fees. Monetization through small, transparent transaction fees is a planned future strategy.
 

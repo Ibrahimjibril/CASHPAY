@@ -71,7 +71,7 @@ ${copy}
 <tr><td style="padding:22px 32px 28px;font-family:Arial,Helvetica,sans-serif">
 <div style="border-top:1px solid #143049;margin:0 0 16px;font-size:0;line-height:0">&nbsp;</div>
 ${xbtn}
-<p style="margin:0;text-align:center;font-size:12px;line-height:1.7;color:#6f879b"><b style="color:#19e3a5">CashPay</b> &middot; Money for the social internet<br>Stablecoin payments on Arc &amp; Tempo</p>
+<p style="margin:0;text-align:center;font-size:12px;line-height:1.7;color:#6f879b"><b style="color:#19e3a5">CashPay</b> &middot; Money for the social internet<br>Powered by stablecoins</p>
 <p style="margin:10px 0 0;text-align:center;font-size:11px;line-height:1.6;color:#6f879b">You are receiving this email because ${esc(p.from)} sent you a payment on CashPay.</p>
 </td></tr>
 </table>

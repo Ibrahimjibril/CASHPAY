@@ -15,7 +15,7 @@ export default function Home() {
         <nav className="nav" aria-label="Main">
           <a className="brand" href="/"><img src="/logo.svg" alt="" />CashPay</a>
           <div className="nav-links">
-            <a href="#pay">Pay anyone</a><a href="#tips">Tips</a><a href="#tempo">Tempo</a><a href="#how">How it works</a>
+            <a href="#pay">Pay anyone</a><a href="#tips">Tips</a><a href="#networks">Networks</a><a href="#how">How it works</a>
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}><a className="xbtn" href="https://x.com/CashPay_" target="_blank" rel="noreferrer" aria-label="CashPay on X"><XIcon /></a><a className="btn primary" href="/login">Start Sending</a></div>
         </nav>
@@ -24,7 +24,7 @@ export default function Home() {
           <div>
             <span className="pill">Money for the social internet</span>
             <h1>Send money. <span>Just like sending a message.</span></h1>
-            <p className="lead">Send stablecoin payments to anyone using their email, username, or wallet — powered by Tempo.</p>
+            <p className="lead">Send stablecoin payments to anyone using their email, username, or wallet — on Arc, with Tempo also supported.</p>
             <div className="cta">
               <a className="btn primary" href="/login">Start Sending</a>
               <a className="btn" href="#how">See How It Works</a>
@@ -35,7 +35,7 @@ export default function Home() {
               <div className="row"><div className="avatar">A</div><div><b>Alice</b><div className="small">to @sarah</div></div></div>
               <div className="amt">$20.00</div>
               <div className="ok">✓ Payment confirmed</div>
-              <div className="small">Tempo</div>
+              <div className="small">Arc</div>
             </div>
             <div className="phone b">
               <div className="small">CashPay</div>
@@ -72,9 +72,9 @@ export default function Home() {
         <div className="chips"><span className="chip">$5</span><span className="chip">$10</span><span className="chip">$20</span><span className="chip">$50</span></div>
       </div></section>
 
-      <section id="tempo"><div className="wrap">
-        <h2>Powered by Tempo.</h2>
-        <p className="lead">Tempo is a payment-focused, EVM-compatible blockchain built around stablecoins and the TIP-20 token standard, designed for fast settlement and a predictable payment experience.</p>
+      <section id="networks"><div className="wrap">
+        <h2>Arc-first. Tempo supported.</h2>
+        <p className="lead">CashPay runs on Arc by default, an EVM-compatible blockchain where USDC pays the network fee, and still supports Tempo, a payment-focused chain built around stablecoins and the TIP-20 token standard. Switch networks any time from your dashboard.</p>
       </div></section>
 
       <section><div className="wrap">
@@ -96,7 +96,7 @@ export default function Home() {
           <h2>Your money. Your people.<br />One simple payment layer.</h2>
           <a className="btn" href="/login">Start Sending</a>
         </div>
-        <footer><span>© CashPay</span><a className="xbtn" href="https://x.com/CashPay_" target="_blank" rel="noreferrer" aria-label="CashPay on X"><XIcon /></a><span>Built on Tempo</span></footer>
+        <footer><span>© CashPay</span><a className="xbtn" href="https://x.com/CashPay_" target="_blank" rel="noreferrer" aria-label="CashPay on X"><XIcon /></a><span>Built on Arc &amp; Tempo</span></footer>
       </div>
     </main>
   );

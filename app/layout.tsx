@@ -7,11 +7,11 @@ const SITE = "https://www.cashpayt.xyz";
 export const metadata: Metadata = {
   metadataBase: new URL(SITE),
   title: "CashPay — Money for the social internet",
-  description: "Send stablecoin payments to anyone using their email, username, X handle or wallet — powered by Tempo.",
+  description: "Send stablecoin payments to anyone using their email, username, X handle or wallet — on Arc, with Tempo supported.",
   icons: { icon: "/logo.svg" },
   openGraph: {
     title: "CashPay — Send money. Just like sending a message.",
-    description: "Send stablecoin payments to anyone using their email, username, X handle or wallet — powered by Tempo.",
+    description: "Send stablecoin payments to anyone using their email, username, X handle or wallet — on Arc, with Tempo supported.",
     url: SITE,
     siteName: "CashPay",
     type: "website",
@@ -20,7 +20,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     site: "@CashPay_",
     title: "CashPay — Money for the social internet",
-    description: "Send money. Just like sending a message. Built on Tempo.",
+    description: "Send money. Just like sending a message. Built on Arc and Tempo.",
   },
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1 };

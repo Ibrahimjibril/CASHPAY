@@ -10,7 +10,7 @@ export type RefundResult = { ok: boolean; status?: "REFUNDED" | "PENDING" | "NOT
 export async function refundPayment(id: string, requesterId?: string): Promise<RefundResult> {
   const rows = await sql`
     select p.id, p.sender_id, p.amount, p.token, p.status, p.claim_status, p.refund_tx,
-           coalesce(p.expires_at, p.created_at + interval '30 days') as expires,
+           coalesce(p.expires_at, p.created_at + interval '15 days') as expires,
            e.wallet_id, e.address as escrow_address, su.wallet_address as sender_wallet
     from payments p
     join escrows e on e.id = p.escrow_id

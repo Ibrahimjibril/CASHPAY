@@ -11,7 +11,7 @@ export default async function Claim({ params }: { params: Promise<{ id: string }
   if (!/^[0-9a-fA-F-]{36}$/.test(id)) notFound();
   const rows = await sql`
     select p.amount, p.memo, p.status, p.recipient_x, p.recipient_email, p.escrow_id, p.claim_status, p.claim_amount,
-           coalesce(p.expires_at, p.created_at + interval '30 days') as expires, u.username
+           coalesce(p.expires_at, p.created_at + interval '15 days') as expires, u.username
     from payments p join users u on u.id = p.sender_id
     where p.id = ${id}`;
   const p = rows[0];
@@ -32,7 +32,7 @@ export default async function Claim({ params }: { params: Promise<{ id: string }
       <div className="amt">${amount}</div>
       <p className="small">From @{p.username}</p>
       {p.memo && <p className="lead">“{p.memo}”</p>}
-      {p.status !== "CONFIRMED" && <p className="small">This payment is still being confirmed on Tempo.</p>}
+      {p.status !== "CONFIRMED" && <p className="small">This payment is still being confirmed.</p>}
 
       {refunded || expired ? (
         <p className="lead">This claim link has expired. The money {refunded ? "was returned" : "is being returned"} to the sender.</p>

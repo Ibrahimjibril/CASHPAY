@@ -249,7 +249,7 @@ export default function Send() {
     : to?.email
     ? `I just sent someone $${amount} on CashPay 💸\n\nClaim it here:`
     : `I just sent $${amount} on CashPay 💸`;
-  const shareUrl = claimLink || origin;
+  const shareUrl = claimLink || (done?.id ? `${origin}/s/${done.id}` : origin);
 
   return (
     <main className="wrap center">

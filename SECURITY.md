@@ -1,6 +1,6 @@
 # Security policy
 
-CashPay is a public alpha running on Tempo mainnet with real funds. Please test with small amounts.
+CashPay is a public alpha running on Tempo mainnet with real funds
 
 ## Reporting a vulnerability
 

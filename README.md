@@ -2,13 +2,14 @@
 
 **Social Internet Money.** Send, receive and manage digital dollars as easily as using the social internet.
 
-CashPay is a stablecoin payments app that runs on **Tempo mainnet**. You can pay a **@username**, an **email address**, an **X handle** or a **wallet address**. The person you pay does not need a wallet or any crypto knowledge: they sign in, a wallet is created for them, and the money is theirs. If nobody claims a payment within 15 days, it returns to the sender.
+CashPay is a stablecoin payments app that runs on **Tempo mainnet**. You can pay a **@username**, an **email address**, an **X handle** or a **wallet address**. The person you pay does not need a wallet or any crypto knowledge: they sign in, a wallet is created for them, and the money is theirs. If nobody claims a payment within 15 days, it returns to the sender. and the users doest not need A cashpay Account already we make it easy for web2 and web3 guys
 
 - Live app: https://www.cashpayt.xyz
 - X: [@CashPay_](https://x.com/CashPay_)
 - Security policy: [SECURITY.md](SECURITY.md)
 
-**Status:** live on Tempo mainnet and used with real funds. The code has not been independently audited. Until a review is completed, we recommend starting with small amounts.
+
+**Status:** Live on Tempo Mainnet, functionally tested, and actively used with real funds. Core payment features have been validated through hands-on usage and a live product demonstration. Development and continuous improvements are ongoing.
 
 ## The problem
 

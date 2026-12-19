@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { usePrivy, useLinkAccount } from "@privy-io/react-auth";
@@ -37,6 +37,14 @@ async function toJpeg(file: File): Promise<string> {
   }
 }
 
+const H2: CSSProperties = { fontSize: 16, margin: 0 };
+const ROW: CSSProperties = { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap", padding: "10px 0" };
+const SEP: CSSProperties = { borderTop: "1px solid rgba(127,127,127,.2)" };
+const TXT: CSSProperties = { minWidth: 0, flex: "1 1 200px" };
+const SMALL: CSSProperties = { minHeight: 36, padding: "0 14px", fontSize: 14 };
+const NOTE: CSSProperties = { fontSize: 13, margin: "6px 0 0" };
+const CHIP: CSSProperties = { fontSize: 12, fontWeight: 600, padding: "2px 9px", borderRadius: 999, border: "1px solid rgba(25,227,165,.45)", color: "#19e3a5", whiteSpace: "nowrap" };
+
 export default function ProfilePage() {
   const { ready, authenticated, getAccessToken, user } = usePrivy();
   const pk = usePasskey();
@@ -48,6 +56,7 @@ export default function ProfilePage() {
   const [bio, setBio] = useState("");
   const [v, setV] = useState(0);
   const [msg, setMsg] = useState("");
+  const [photoMsg, setPhotoMsg] = useState("");
   const [busy, setBusy] = useState(false);
   const [xl, setXl] = useState("");
   const [xmsg, setXmsg] = useState("");
@@ -60,10 +69,11 @@ export default function ProfilePage() {
     return fetch(path, { ...init, headers: { "content-type": "application/json", authorization: `Bearer ${token}` } });
   }
 
-  // Saves the X account that Privy verified (the server reads it from Privy, never from the browser)
-  async function syncX() {
+  // Saves the X account that Privy verified (the server reads it from Privy, never from the browser).
+  // force = true only when the person tapped Connect / Turn on.
+  async function syncX(force = false) {
     try {
-      const r = await api("/api/profile/sync-x", { method: "POST" });
+      const r = await api("/api/profile/sync-x", { method: "POST", body: JSON.stringify({ force }) });
       const d = await r.json();
       if (r.ok) { setXl(d.x?.username || ""); setXmsg(""); }
       else setXmsg(d.error || "We couldn't link your X account.");
@@ -72,7 +82,7 @@ export default function ProfilePage() {
   }
 
   const { linkTwitter } = useLinkAccount({
-    onSuccess: () => { syncX(); },
+    onSuccess: () => { syncX(true); },
     onError: (error: any) => {
       setXbusy(false);
       const code = String(error?.message || error || "");
@@ -84,6 +94,25 @@ export default function ProfilePage() {
       }
     },
   });
+
+  async function connectX() {
+    setXbusy(true);
+    setXmsg("");
+    if ((user as any)?.twitter) { await syncX(true); return; }
+    linkTwitter();
+  }
+
+  async function disconnectX() {
+    if (!window.confirm("Disconnect X? Tips sent to your @handle will use claim links again. How you sign in does not change.")) return;
+    setXbusy(true);
+    setXmsg("");
+    try {
+      const r = await api("/api/profile/sync-x", { method: "DELETE" });
+      if (r.ok) { tried.current = true; setXl(""); setXmsg("X disconnected. Tips to your @handle will use claim links again."); }
+      else setXmsg("We couldn't disconnect X. Please try again.");
+    } catch { setXmsg("We couldn't disconnect X. Please try again."); }
+    setXbusy(false);
+  }
 
   useEffect(() => {
     if (!ready) return;
@@ -110,30 +139,30 @@ export default function ProfilePage() {
     const f = e.target.files?.[0];
     e.target.value = "";
     if (!f) return;
-    if (!f.type.startsWith("image/")) { setMsg("Please choose an image."); return; }
+    if (!f.type.startsWith("image/")) { setPhotoMsg("Please choose an image."); return; }
     setBusy(true);
-    setMsg("");
+    setPhotoMsg("");
     try {
       const image = await toJpeg(f);
       const r = await api("/api/profile/avatar", { method: "POST", body: JSON.stringify({ image }) });
       const d = await r.json();
       if (!r.ok) throw new Error(d.error || "We couldn't update your photo.");
       setV(Date.now());
-      setMsg("✓ Photo updated.");
+      setPhotoMsg("✓ Photo updated.");
     } catch (err: any) {
-      setMsg(err?.message || "We couldn't update your photo. Please try again.");
+      setPhotoMsg(err?.message || "We couldn't update your photo. Please try again.");
     }
     setBusy(false);
   }
 
   async function removePhoto() {
     setBusy(true);
-    setMsg("");
+    setPhotoMsg("");
     try {
       await api("/api/profile/avatar", { method: "DELETE" });
       setV(Date.now());
-      setMsg("Photo removed.");
-    } catch { setMsg("Something went wrong. Please try again."); }
+      setPhotoMsg("Photo removed.");
+    } catch { setPhotoMsg("Something went wrong. Please try again."); }
     setBusy(false);
   }
 
@@ -168,6 +197,11 @@ export default function ProfilePage() {
 
   if (!ready || !authenticated || !p) return <Loader />;
 
+  const u: any = user;
+  const googleEmail: string = u?.google?.email || "";
+  const loginEmail: string = u?.email?.address || "";
+  const hasPrivyX = !!u?.twitter;
+
   return (
     <AppShell>
       <div className="cp-welcome">
@@ -177,72 +211,92 @@ export default function ProfilePage() {
         </div>
       </div>
 
-      <div className="cp-panel" style={{ textAlign: "center" }}>
-        <div style={{ display: "flex", justifyContent: "center" }}>
-          <Avatar key={v} username={p.username} name={p.display_name} size={104} v={v} />
+      <div className="cp-panel">
+        <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+          <Avatar key={v} username={p.username} name={p.display_name} size={64} v={v} />
+          <div style={{ minWidth: 0 }}>
+            <h2 style={{ ...H2, fontSize: 18 }}>{p.display_name}</h2>
+            <div className="cp-muted" style={{ fontSize: 13 }}>@{p.username}{p.wallet_address ? ` · ${shortAddr(p.wallet_address)}` : ""}</div>
+          </div>
         </div>
-        <h2 style={{ margin: "12px 0 2px" }}>{p.display_name}</h2>
-        <div className="cp-muted">@{p.username}{p.wallet_address ? ` · ${shortAddr(p.wallet_address)}` : ""}</div>
         <input ref={fileRef} type="file" accept="image/*" hidden onChange={pick} />
-        <div style={{ display: "flex", gap: 8, justifyContent: "center", flexWrap: "wrap", marginTop: 14 }}>
-          <button className="cp-btn primary" disabled={busy} onClick={() => fileRef.current?.click()}>{busy ? "Please wait…" : "Change photo"}</button>
-          <button className="cp-btn ghost" disabled={busy} onClick={removePhoto}>Remove photo</button>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 12 }}>
+          <button className="cp-btn primary" style={SMALL} disabled={busy} onClick={() => fileRef.current?.click()}>{busy ? "Please wait…" : "Change photo"}</button>
+          <button className="cp-btn ghost" style={SMALL} disabled={busy} onClick={removePhoto}>Remove photo</button>
         </div>
+        {photoMsg && <p className="cp-muted" style={NOTE}>{photoMsg}</p>}
       </div>
 
-      <div className="cp-panel" style={{ marginTop: 14 }}>
-        <div className="cp-ph"><h2>Security</h2></div>
-        {pk.status === "enrolled" ? (
-          <>
-            <p style={{ margin: 0 }}>✓ <b>Fingerprint lock is ON.</b> CashPay asks for your fingerprint, face or screen lock every time you open the app and before every payment.</p>
-            {!REQUIRE_PASSKEY && (
-              <div style={{ marginTop: 12 }}>
-                <button className="cp-btn ghost" disabled={pbusy} onClick={turnOff}>{pbusy ? "Please wait…" : "Turn off fingerprint lock"}</button>
-              </div>
-            )}
-          </>
-        ) : (
-          <>
-            <p className="cp-muted" style={{ marginTop: 0 }}>
-              Lock CashPay with your fingerprint, face or screen lock (a passkey). It will be asked every time you open the app and before every payment.
-            </p>
-            <button className="cp-btn primary" disabled={pbusy} onClick={turnOn}>{pbusy ? "Please wait…" : "Set up fingerprint lock"}</button>
-          </>
+      <div className="cp-panel" style={{ marginTop: 12 }}>
+        <div className="cp-ph"><h2 style={H2}>Security</h2></div>
+        <div style={ROW}>
+          <div style={TXT}>
+            <b style={{ fontSize: 15 }}>Fingerprint lock</b>
+            <div className="cp-muted" style={{ fontSize: 13 }}>Asks for your fingerprint, face or screen lock when you open CashPay and before every payment.</div>
+          </div>
+          {pk.status === "enrolled" ? (
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <span style={CHIP}>ON</span>
+              {!REQUIRE_PASSKEY && <button className="cp-btn ghost" style={SMALL} disabled={pbusy} onClick={turnOff}>{pbusy ? "…" : "Turn off"}</button>}
+            </div>
+          ) : (
+            <button className="cp-btn primary" style={SMALL} disabled={pbusy} onClick={turnOn}>{pbusy ? "…" : "Set up"}</button>
+          )}
+        </div>
+        {pmsg && <p className="cp-muted" style={NOTE}>{pmsg}</p>}
+      </div>
+
+      <div className="cp-panel" style={{ marginTop: 12 }}>
+        <div className="cp-ph"><h2 style={H2}>Accounts</h2></div>
+        {googleEmail && (
+          <div style={ROW}>
+            <div style={TXT}>
+              <b style={{ fontSize: 15 }}>Google</b>
+              <div className="cp-muted" style={{ fontSize: 13, overflowWrap: "anywhere" }}>{googleEmail}</div>
+            </div>
+            <span style={CHIP}>Sign-in</span>
+          </div>
         )}
-        {pmsg && <p className="cp-muted" style={{ fontSize: 13, marginBottom: 0 }}>{pmsg}</p>}
-      </div>
-
-      <div className="cp-panel" style={{ marginTop: 14 }}>
-        <div className="cp-ph"><h2>Linked X account</h2></div>
-        {xl ? (
-          <p style={{ margin: 0 }}>✓ Linked to <b>@{xl}</b>. Tips sent to your @handle now go straight into your CashPay wallet, with no claim link.</p>
-        ) : (
-          <>
-            <p className="cp-muted" style={{ marginTop: 0 }}>
-              Link your X account so tips sent to your @handle go straight into your CashPay wallet. No claim link needed.
-            </p>
-            <button className="cp-btn primary" disabled={xbusy} onClick={() => { setXbusy(true); setXmsg(""); linkTwitter(); }}>
-              {xbusy ? "Opening X…" : "Link X account"}
-            </button>
-          </>
+        {loginEmail && loginEmail !== googleEmail && (
+          <div style={{ ...ROW, ...(googleEmail ? SEP : {}) }}>
+            <div style={TXT}>
+              <b style={{ fontSize: 15 }}>Email</b>
+              <div className="cp-muted" style={{ fontSize: 13, overflowWrap: "anywhere" }}>{loginEmail}</div>
+            </div>
+            <span style={CHIP}>Sign-in</span>
+          </div>
         )}
-        {xmsg && <p className="cp-muted" style={{ fontSize: 13, marginBottom: 0 }}>{xmsg}</p>}
+        <div style={{ ...ROW, ...(googleEmail || loginEmail ? SEP : {}) }}>
+          <div style={TXT}>
+            <b style={{ fontSize: 15 }}>X</b>
+            <div className="cp-muted" style={{ fontSize: 13 }}>
+              {xl ? `@${xl} · tips go straight to your wallet` : hasPrivyX ? "Direct tips are off. Tips use claim links." : "Not connected"}
+            </div>
+          </div>
+          {xl ? (
+            <button className="cp-btn ghost" style={SMALL} disabled={xbusy} onClick={disconnectX}>{xbusy ? "…" : "Disconnect"}</button>
+          ) : (
+            <button className="cp-btn primary" style={SMALL} disabled={xbusy} onClick={connectX}>{xbusy ? "…" : hasPrivyX ? "Turn on" : "Connect"}</button>
+          )}
+        </div>
+        {xl && <p className="cp-muted" style={{ ...NOTE, fontSize: 12 }}>Disconnect only turns off direct tips: tips to your @handle use claim links again. How you sign in stays the same.</p>}
+        {xmsg && <p className="cp-muted" style={NOTE}>{xmsg}</p>}
       </div>
 
-      <div className="cp-panel" style={{ marginTop: 14 }}>
-        <div className="cp-ph"><h2>Details</h2></div>
-        <div style={{ display: "grid", gap: 12 }}>
+      <div className="cp-panel" style={{ marginTop: 12 }}>
+        <div className="cp-ph"><h2 style={H2}>Details</h2></div>
+        <div style={{ display: "grid", gap: 10 }}>
           <label style={{ display: "grid", gap: 6, fontWeight: 600, fontSize: 14 }}>
             Display name
-            <input style={{ minHeight: 46, padding: "0 14px" }} value={name} onChange={(e) => setName(e.target.value)} maxLength={50} />
+            <input style={{ minHeight: 42, padding: "0 14px" }} value={name} onChange={(e) => setName(e.target.value)} maxLength={50} />
           </label>
           <label style={{ display: "grid", gap: 6, fontWeight: 600, fontSize: 14 }}>
             Bio
-            <input style={{ minHeight: 46, padding: "0 14px" }} value={bio} onChange={(e) => setBio(e.target.value)} maxLength={160} placeholder="Tell people about yourself" />
+            <input style={{ minHeight: 42, padding: "0 14px" }} value={bio} onChange={(e) => setBio(e.target.value)} maxLength={160} placeholder="Tell people about yourself" />
           </label>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            <button className="cp-btn primary" disabled={busy || !name.trim()} onClick={save}>Save</button>
-            <Link className="cp-btn" href={`/u/${p.username}`}>View public profile</Link>
+            <button className="cp-btn primary" style={SMALL} disabled={busy || !name.trim()} onClick={save}>Save</button>
+            <Link className="cp-btn" style={SMALL} href={`/u/${p.username}`}>View public profile</Link>
           </div>
           {msg && <p className="cp-muted" style={{ margin: 0, fontSize: 13 }}>{msg}</p>}
         </div>

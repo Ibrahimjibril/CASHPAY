@@ -23,6 +23,14 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const HANDLE = /^@[a-zA-Z0-9_]{1,15}$/;
 const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 
+// Email/X payments on Arc stay off for everyone until Arc claims are verified; open /send?arcescrow=1 once to test on this browser.
+const arcEscrowOn = () => {
+  try {
+    if (new URLSearchParams(window.location.search).get("arcescrow") === "1") localStorage.setItem("cashpay_arc_escrow", "1");
+    return process.env.NEXT_PUBLIC_ARC_ESCROW === "1" || localStorage.getItem("cashpay_arc_escrow") === "1";
+  } catch { return false; }
+};
+
 export default function Send() {
   const { ready, authenticated, getAccessToken, user } = usePrivy();
   const { wallets } = useWallets();
@@ -166,7 +174,7 @@ export default function Send() {
     const bal = parseUnits6(bals[tok] || "0") ?? BigInt(0);
     if (units > bal) return setMsg(`You don't have enough ${tok} to complete this payment.`);
     if (me?.wallet_address && to.address.toLowerCase() === me.wallet_address.toLowerCase()) return setMsg("You can't send money to yourself.");
-    if (network === "arc" && to.escrowId) return setMsg("Email and X payments on Arc aren't available yet. Use a username or wallet address, or switch to Tempo.");
+    if (network === "arc" && to.escrowId && !arcEscrowOn()) return setMsg("Email and X payments on Arc aren't available yet. Use a username or wallet address, or switch to Tempo.");
     setStep("review");
   }
 

@@ -430,3 +430,19 @@ a.cp-stat{display:block}
 .bk-err{color:#ef4444;font-size:13px}
 .bk-add{border:2px dashed var(--line);border-radius:18px;background:transparent;color:var(--muted);font:inherit;font-weight:600;min-height:56px;cursor:pointer;width:100%}
 .bk-bar{position:sticky;bottom:10px;z-index:4}
+
+/* header Scan to Pay, five quick actions, compact sidebar card (button always above the wave) */
+.cp-scan{display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 16px;border-radius:14px;border:1px solid rgba(25,227,165,.5);background:rgba(25,227,165,.08);font-weight:600;font-size:14px;white-space:nowrap}
+.cp-scan svg{color:var(--teal)}
+@media(max-width:360px){.cp-scan span{display:none}.cp-scan{padding:0 12px}}
+.cp-qa.five{grid-template-columns:repeat(6,1fr)}
+.cp-qa.five .cp-q{grid-column:span 2}
+.cp-qa.five .cp-q:nth-child(n+4){grid-column:span 3}
+@media(max-width:700px){.cp-qa.five .s{display:none}.cp-qa.five .cp-q{min-height:92px}.cp-qa.five .cp-q b{font-size:13px}}
+.cp-promo{padding:14px 14px 50px}
+.cp-promo .t1,.cp-promo .t2{font-size:17px}
+.cp-promo p{font-size:13px;margin:0 0 10px}
+.cp-promo > :not(:last-child){position:relative;z-index:2}
+.cp-promo > :last-child{pointer-events:none}
+@media(max-height:860px){.cp-promo p,.cp-promo .cp-ic{display:none}}
+@media(max-width:1100px){.cp-side{max-height:100vh;max-height:100dvh}}

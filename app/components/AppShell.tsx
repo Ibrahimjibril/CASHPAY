@@ -38,9 +38,6 @@ export default function AppShell({ children }: { children: ReactNode; badge?: nu
   const [open, setOpen] = useState(false);
   const [about, setAbout] = useState(false);
   const [light, setLight] = useState(false);
-  const [q, setQ] = useState("");
-  const [focus, setFocus] = useState(false);
-  const [results, setResults] = useState<{ username: string; display_name: string }[]>([]);
   const [nOpen, setNOpen] = useState(false);
   const [items, setItems] = useState<Notif[]>([]);
   const [unread, setUnread] = useState(0);
@@ -94,20 +91,6 @@ export default function AppShell({ children }: { children: ReactNode; badge?: nu
     } catch {}
   }
 
-  useEffect(() => {
-    const s = q.trim().replace(/^@/, "");
-    if (s.length < 2) { setResults([]); return; }
-    const timer = setTimeout(async () => {
-      try {
-        const token = await tokRef.current();
-        const r = await fetch(`/api/users/search?q=${encodeURIComponent(s)}`, { headers: { authorization: `Bearer ${token}` } });
-        const d = await r.json();
-        setResults(d.users || []);
-      } catch { setResults([]); }
-    }, 300);
-    return () => clearTimeout(timer);
-  }, [q]);
-
   return (
     <div className={`cp-root${light ? " cp-light" : ""}`}>
       {open && <div className="cp-overlay" onClick={() => setOpen(false)} />}
@@ -133,17 +116,10 @@ export default function AppShell({ children }: { children: ReactNode; badge?: nu
       <div className="cp-main">
         <header className="cp-top">
           <button className="cp-iconbtn cp-menu" aria-label="Menu" onClick={() => setOpen(true)}><Icon name="menu" /></button>
-          <div className="cp-search">
-            <span className="ico"><Icon name="search" size={18} /></span>
-            <input value={q} onChange={(e) => setQ(e.target.value)} onFocus={() => setFocus(true)} onBlur={() => setTimeout(() => setFocus(false), 200)} placeholder={t("searchPh")} autoCapitalize="none" />
-            {focus && results.length > 0 && (
-              <div className="cp-drop">
-                {results.map((u) => (
-                  <Link key={u.username} href={`/u/${u.username}`}><b>{u.display_name}</b> <span className="cp-muted">@{u.username}</span></Link>
-                ))}
-              </div>
-            )}
-          </div>
+          <Link className="cp-scan" href="/scan" aria-label="Scan to pay">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16" /></svg>
+            <span>Scan to Pay</span>
+          </Link>
           <div className="grow" />
           <button className="cp-iconbtn" aria-label={t("notifTitle")} onClick={() => { const n = !nOpen; setNOpen(n); if (n) loadNotifs(); }}>
             <Icon name="bell" />

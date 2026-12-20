@@ -6,6 +6,9 @@ import Loader from "@/app/components/Loader";
 import BackButton from "@/app/components/BackButton";
 import TokenPicker from "@/app/components/TokenPicker";
 import { maxSendable, parseUnits6 } from "@/lib/money";
+import { NETWORKS, type NetworkId } from "@/lib/networks";
+import { useNetwork } from "@/lib/useNetwork";
+import NetIcon from "@/app/components/NetIcon";
 
 type Person = { username: string; display_name: string; wallet_address: string };
 type Picked = { username?: string; display_name?: string; x?: string };
@@ -21,7 +24,8 @@ export default function Tips() {
   const [amount, setAmount] = useState("5");
   const [searched, setSearched] = useState(false);
   const [bals, setBals] = useState<Record<string, string>>({});
-  const [tok, setTok] = useState("OUSD");
+  const [network, setNetwork] = useNetwork();
+  const [tok, setTok] = useState(NETWORKS[network].defaultToken);
 
   async function api(path: string) {
     const token = await getAccessToken();
@@ -34,9 +38,9 @@ export default function Tips() {
 
   useEffect(() => {
     if (!ready || !authenticated) return;
-    api("/api/balance").then((r) => r.json()).then((d) => {
+    api("/api/balance?network=" + network).then((r) => r.json()).then((d) => {
       const m: Record<string, string> = {};
-      let best = "OUSD";
+      let best = NETWORKS[network].defaultToken;
       let hi = BigInt(-1);
       for (const x of d.tokens || []) {
         m[x.symbol] = x.balance;
@@ -47,7 +51,7 @@ export default function Tips() {
       setTok(best);
     }).catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, authenticated]);
+  }, [ready, authenticated, network]);
 
   const q = query.trim().replace(/^@/, "");
   useEffect(() => {
@@ -81,7 +85,15 @@ export default function Tips() {
       <a className="brand" href="/dashboard"><img src="/logo.svg" alt="" />CashPay</a>
       <h1 className="h-sm">Tip someone you appreciate</h1>
       <div className="form">
-        <TokenPicker value={tok} onChange={setTok} balances={bals} />
+        <div style={{ width: "100%" }}>
+          <div className="small" style={{ fontWeight: 600, marginBottom: 6, textAlign: "left" }}>Network</div>
+          <div className="chips" style={{ marginTop: 0 }}>
+            {(["arc", "tempo"] as NetworkId[]).map((n) => (
+              <button key={n} type="button" className="chip" aria-pressed={network === n} onClick={() => { if (n !== network) { setNetwork(n); setTok(NETWORKS[n].defaultToken); setBals({}); } }} style={{ display: "inline-flex", alignItems: "center", gap: 8, ...(network === n ? { borderColor: "#0E7C66", color: "#0E7C66", fontWeight: 700 } : {}) }}><NetIcon n={n} />{NETWORKS[n].name}</button>
+            ))}
+          </div>
+        </div>
+        <TokenPicker value={tok} onChange={setTok} balances={bals} tokens={NETWORKS[network].tokens} />
         {picked ? (
           <div className="card">
             <b>{label}</b> <span className="small">{picked.display_name ? `· ${picked.display_name}` : "· X account (straight to their wallet if linked, otherwise they claim with X)"}</span>

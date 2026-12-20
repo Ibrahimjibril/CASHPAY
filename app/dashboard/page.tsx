@@ -61,6 +61,21 @@ function SettingsTile({ label, title, sub }: { label: string; title: string; sub
   );
 }
 
+function QrIco({ kind }: { kind: "scan" | "qr" }) {
+  return (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {kind === "scan" ? (
+        <path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16" />
+      ) : (
+        <>
+          <rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" />
+          <path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M20 20h.01M17 20v-3" />
+        </>
+      )}
+    </svg>
+  );
+}
+
 export default function Dashboard() {
   const { t } = useI18n();
   const { ready, authenticated, getAccessToken } = usePrivy();
@@ -208,8 +223,10 @@ export default function Dashboard() {
         <StatCard tone="indigo" icon="wallet" label={t("statBalance")} value={`$${usd(d.stats.balance.value)}`} change={d.stats.balance.change} spark={d.spark.balance} color="#7f9bff" id="sg2" since={since} onClick={() => setShowAssets(true)} />
         <div className="cp-panel cp-qpanel">
           <div className="cp-ph"><h2>{t("quick")}</h2></div>
-          <div className="cp-qa three">
+          <div className="cp-qa five">
             <Link className="cp-q g" href="/send"><span className="arr"><Icon name="arrowR" size={16} /></span><span className="cp-ic green"><Icon name="send" /></span><b>{t("qSend")}</b><span className="s">{t("qSendS")}</span></Link>
+            <Link className="cp-q b" href="/scan"><span className="arr"><Icon name="arrowR" size={16} /></span><span className="cp-ic blue"><QrIco kind="scan" /></span><b>Scan to Pay</b><span className="s">Camera or screenshot</span></Link>
+            <Link className="cp-q p" href="/receive"><span className="arr"><Icon name="arrowR" size={16} /></span><span className="cp-ic purple"><QrIco kind="qr" /></span><b>Receive</b><span className="s">Show your QR code</span></Link>
             <Link className="cp-q p" href="/tips"><span className="arr"><Icon name="arrowR" size={16} /></span><span className="cp-ic purple"><Icon name="userPlus" /></span><b>{t("qTip")}</b><span className="s">{t("qTipS")}</span></Link>
             <Link className="cp-q b" href="/send/bulk"><span className="arr"><Icon name="arrowR" size={16} /></span><span className="cp-ic blue"><Icon name="users" /></span><b>{t("qBulk")}</b><span className="s">{t("qBulkS")}</span></Link>
           </div>

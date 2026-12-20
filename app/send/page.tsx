@@ -11,6 +11,7 @@ import PasskeyGate from "@/app/components/PasskeyGate";
 import { REQUIRE_PASSKEY, hasPasskey } from "@/lib/passkey";
 import { CHAIN_ID, parseUnits6, encodeTransfer, isAddress, maxSendable } from "@/lib/money";
 import { NETWORKS, DEFAULT_NETWORK, isNetworkId, tokenOn, type NetworkId } from "@/lib/networks";
+import NetIcon from "@/app/components/NetIcon";
 import { injectedProvider, sendExternalTransfer } from "@/lib/external";
 import { toSite, CLAIM_DAYS } from "@/lib/site";
 
@@ -333,7 +334,7 @@ export default function Send() {
               <div className="small" style={{ fontWeight: 600, marginBottom: 6, textAlign: "left" }}>Network</div>
               <div className="chips" style={{ marginTop: 0 }}>
                 {(["arc", "tempo"] as NetworkId[]).map((n) => (
-                  <button key={n} type="button" className="chip" aria-pressed={network === n} onClick={() => switchNetwork(n)} style={network === n ? { borderColor: "#0E7C66", color: "#0E7C66", fontWeight: 700 } : undefined}>{NETWORKS[n].name}</button>
+                  <button key={n} type="button" className="chip" aria-pressed={network === n} onClick={() => switchNetwork(n)} style={{ display: "inline-flex", alignItems: "center", gap: 8, ...(network === n ? { borderColor: "#0E7C66", color: "#0E7C66", fontWeight: 700 } : {}) }}><NetIcon n={n} />{NETWORKS[n].name}</button>
                 ))}
               </div>
             </div>

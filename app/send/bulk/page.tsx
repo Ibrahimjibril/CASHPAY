@@ -10,6 +10,7 @@ import { usePasskey } from "@/app/components/PasskeyProvider";
 import { CHAIN_ID, parseUnits6, encodeTransfer, isAddress, maxSendable } from "@/lib/money";
 import { NETWORKS, tokenOn, type NetworkId } from "@/lib/networks";
 import { useNetwork } from "@/lib/useNetwork";
+import NetIcon from "@/app/components/NetIcon";
 import { arcEscrowOn } from "@/lib/arcflag";
 import { encodeArcBatch, ARC_MULTICALL3FROM } from "@/lib/arc";
 import { sendExternalTransfer } from "@/lib/external";
@@ -398,7 +399,7 @@ export default function BulkSend() {
               <div className="small" style={{ fontWeight: 600, marginBottom: 6, textAlign: "left" }}>Network</div>
               <div className="chips" style={{ marginTop: 0 }}>
                 {(["arc", "tempo"] as NetworkId[]).map((n) => (
-                  <button key={n} type="button" className="chip" aria-pressed={network === n} onClick={() => { if (n !== network) { setNetwork(n); setTok(NETWORKS[n].defaultToken); setBals({}); setMsg(""); } }} style={network === n ? { borderColor: "#0E7C66", color: "#0E7C66", fontWeight: 700 } : undefined}>{NETWORKS[n].name}</button>
+                  <button key={n} type="button" className="chip" aria-pressed={network === n} onClick={() => { if (n !== network) { setNetwork(n); setTok(NETWORKS[n].defaultToken); setBals({}); setMsg(""); } }} style={{ display: "inline-flex", alignItems: "center", gap: 8, ...(network === n ? { borderColor: "#0E7C66", color: "#0E7C66", fontWeight: 700 } : {}) }}><NetIcon n={n} />{NETWORKS[n].name}</button>
                 ))}
               </div>
             </div>

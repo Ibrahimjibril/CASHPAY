@@ -1,6 +1,6 @@
 import { sql } from "@/lib/db";
 import { parseUnits6 } from "@/lib/money";
-import { sendEscrowTransfer } from "@/lib/escrowtx";
+import { feeReserve, sendEscrowTransfer } from "@/lib/escrowtx";
 import { parseNetwork } from "@/lib/networks";
 import { findTransfer, formatUnits, getReceipt, getTokenBalance, sleep } from "@/lib/tempo";
 
@@ -62,7 +62,7 @@ export async function refundPayment(id: string, requesterId?: string): Promise<R
     const bal = await getTokenBalance(tokenAddr, escrow, network);
     const want = parseUnits6(String(p.amount)) ?? BigInt(0);
     const units = want < bal ? want : bal;
-    const reserve = parseUnits6(process.env.CLAIM_FEE_RESERVE || "0.02") ?? BigInt(20000);
+    const reserve = feeReserve(network);
     if (units <= reserve) {
       await sql`update payments set claim_status = 'REFUNDED', refunded_at = now(), refund_amount = 0 where id = ${id}`;
       return { ok: true, status: "NOTHING" };

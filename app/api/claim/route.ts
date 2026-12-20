@@ -2,8 +2,9 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { sql } from "@/lib/db";
 import { getPrivy, getUserId } from "@/lib/auth";
-import { getNodePrivy } from "@/lib/escrow";
-import { CHAIN_ID, encodeTransfer, parseUnits6 } from "@/lib/money";
+import { parseUnits6 } from "@/lib/money";
+import { feeReserve, sendEscrowTransfer } from "@/lib/escrowtx";
+import { parseNetwork } from "@/lib/networks";
 import { findTransfer, formatUnits, getReceipt, getTokenBalance, sleep } from "@/lib/tempo";
 
 export const maxDuration = 30;
@@ -50,8 +51,8 @@ export async function POST(req: Request) {
   const id: string = rid;
 
   const rows = await sql`
-    select p.amount, p.token, p.status, p.recipient_x, p.recipient_email, p.claim_status, p.claim_tx, p.claim_amount,
-           coalesce(p.expires_at, p.created_at + interval '30 days') as expires,
+    select p.amount, p.token, p.network, p.status, p.recipient_x, p.recipient_email, p.claim_status, p.claim_tx, p.claim_amount,
+           coalesce(p.expires_at, p.created_at + interval '15 days') as expires,
            e.wallet_id, e.address as escrow_address, e.x_id
     from payments p join escrows e on e.id = p.escrow_id
     where p.id = ${id}`;
@@ -85,6 +86,7 @@ export async function POST(req: Request) {
   if (!dest) return NextResponse.json({ error: "Your wallet is still being created.", retry: true }, { status: 409 });
   const to = dest.toLowerCase();
   const escrow = String(p.escrow_address).toLowerCase();
+  const network = parseNetwork(p.network) ?? "tempo";
 
   const received = (v: string) => formatUnits(parseUnits6(String(v)) ?? BigInt(0), 6, 2);
   if (p.claim_status === "CLAIMED") return NextResponse.json({ status: "CLAIMED", received: received(p.claim_amount ?? "0") });
@@ -96,7 +98,7 @@ export async function POST(req: Request) {
 
   async function finalize(hash: string): Promise<"CLAIMED" | "FAILED" | "PENDING"> {
     for (let i = 0; i < 6; i++) {
-      const r = await getReceipt(hash).catch(() => null);
+      const r = await getReceipt(hash, network).catch(() => null);
       if (r) {
         if (r.status !== "0x1") return "FAILED";
         const v = findTransfer(r, tokenAddr, escrow, to);
@@ -133,31 +135,26 @@ export async function POST(req: Request) {
   const lock = await sql`update payments set claim_status = 'CLAIMING', claimed_by = ${userId} where id = ${id} and claim_status is null returning id`;
   if (!lock[0]) return NextResponse.json({ error: "This claim is already being processed. Please wait a moment." }, { status: 409 });
 
+  let sentHash = "";
   try {
-    const bal = await getTokenBalance(tokenAddr, escrow);
+    const bal = await getTokenBalance(tokenAddr, escrow, network);
     const want = parseUnits6(String(p.amount)) ?? BigInt(0);
     const units = want < bal ? want : bal;
-    const reserve = parseUnits6(process.env.CLAIM_FEE_RESERVE || "0.02") ?? BigInt(20000);
+    const reserve = feeReserve(network);
     if (units <= reserve) {
       await revert();
       return NextResponse.json({ error: "This amount is too small to claim after the network fee." }, { status: 400 });
     }
-    const out: any = await getNodePrivy().wallets().ethereum().sendTransaction(p.wallet_id, {
-      caip2: `eip155:${CHAIN_ID}`,
-      params: {
-        transaction: {
-          type: 118,
-          fee_token: tokenAddr,
-          calls: [{ to: tokenAddr, data: encodeTransfer(to, units - reserve) }],
-        },
-      },
-    });
-    const hash = String(out?.hash || "").toLowerCase();
-    if (!hash) throw new Error("no hash");
+    const hash = await sendEscrowTransfer(network, p.wallet_id, tokenAddr, to, units - reserve);
+    sentHash = hash;
     await sql`update payments set claim_tx = ${hash} where id = ${id}`;
     return result(await finalize(hash));
   } catch (e) {
     console.error("claim failed", e);
+    if (sentHash) {
+      await sql`update payments set claim_tx = ${sentHash} where id = ${id} and claim_tx is null`.catch(() => null);
+      return NextResponse.json({ status: "PENDING" }, { status: 202 });
+    }
     await revert();
     return NextResponse.json({ error: "We couldn't complete the claim. Please try again." }, { status: 502 });
   }

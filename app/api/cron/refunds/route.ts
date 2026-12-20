@@ -14,7 +14,7 @@ export async function GET(req: Request) {
     select id from payments
     where escrow_id is not null and status = 'CONFIRMED'
       and (claim_status is null or claim_status = 'REFUNDING')
-      and coalesce(expires_at, created_at + interval '30 days') < now()
+      and coalesce(expires_at, created_at + interval '15 days') < now()
     order by created_at
     limit 10`;
   let refunded = 0;

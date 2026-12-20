@@ -8,8 +8,12 @@ import BackButton from "@/app/components/BackButton";
 import TokenPicker from "@/app/components/TokenPicker";
 import { usePasskey } from "@/app/components/PasskeyProvider";
 import { CHAIN_ID, parseUnits6, encodeTransfer, isAddress, maxSendable } from "@/lib/money";
-import { tokenBySymbol } from "@/lib/tokens";
-import { toSite } from "@/lib/site";
+import { NETWORKS, tokenOn, type NetworkId } from "@/lib/networks";
+import { useNetwork } from "@/lib/useNetwork";
+import { arcEscrowOn } from "@/lib/arcflag";
+import { encodeArcBatch, ARC_MULTICALL3FROM } from "@/lib/arc";
+import { sendExternalTransfer } from "@/lib/external";
+import { toSite, CLAIM_DAYS } from "@/lib/site";
 import { tweetChunks, tweetHref } from "@/lib/share";
 
 type Kind = "user" | "email" | "x" | "wallet";
@@ -47,7 +51,8 @@ export default function BulkSend() {
 
   const [me, setMe] = useState<{ wallet_address: string | null } | null>(null);
   const [bals, setBals] = useState<Record<string, string>>({});
-  const [tok, setTok] = useState("OUSD");
+  const [network, setNetwork] = useNetwork();
+  const [tok, setTok] = useState(NETWORKS[network].defaultToken);
   const nextId = useRef(3);
   const [rows, setRows] = useState<In[]>([{ id: 1, to: "", amount: "", note: "" }, { id: 2, to: "", amount: "", note: "" }]);
   const [look, setLook] = useState<Record<string, Look>>({});
@@ -77,9 +82,9 @@ export default function BulkSend() {
     api("/api/profile").then((r) => r.json()).then((d) => {
       if (!d.profile) router.replace("/dashboard"); else setMe(d.profile);
     });
-    api("/api/balance?network=tempo").then((r) => r.json()).then((d) => {
+    api("/api/balance?network=" + network).then((r) => r.json()).then((d) => {
       const m: Record<string, string> = {};
-      let best = "OUSD";
+      let best = NETWORKS[network].defaultToken;
       let hi = BigInt(-1);
       for (const x of d.tokens || []) {
         m[x.symbol] = x.balance;
@@ -90,7 +95,7 @@ export default function BulkSend() {
       setTok(best);
     }).catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, authenticated]);
+  }, [ready, authenticated, network]);
 
   // checks (cheaply) which @names are CashPay users, so the sender sees who they are paying
   useEffect(() => {
@@ -230,6 +235,7 @@ export default function BulkSend() {
     const sum = list.reduce((a, r) => a + r.units, BigInt(0));
     const bal = bals[tok] ? parseUnits6(bals[tok]) : null;
     if (bal !== null && sum > bal) { setMsg(`You don't have enough ${tok} to complete this payment.`); setStep("form"); return; }
+    if (network === "arc" && list.some((r) => r.escrowId) && !arcEscrowOn()) { setMsg("Email and X recipients on Arc aren't available yet. Use usernames or wallet addresses, or switch to Tempo."); setStep("form"); return; }
     setPlan(list);
     setStep("review");
   }
@@ -243,14 +249,20 @@ export default function BulkSend() {
       const wallet: any = wallets.find((w: any) => w.walletClientType === "privy");
       if (!wallet) throw new Error("Bulk Send needs a CashPay wallet. Sign in with Google, email or X to use it. With an external wallet, use Send for one person at a time.");
       if (me?.wallet_address && wallet.address.toLowerCase() !== me.wallet_address.toLowerCase()) throw new Error("Wallet mismatch");
-      const T = tokenBySymbol(tok)!;
-      const calls = plan.map((r) => ({ to: T.address, data: encodeTransfer(r.address, r.units) }));
-      const out: any = await sendTransaction({
-        transaction: { type: 118, chainId: CHAIN_ID, feeToken: T.address, calls },
-        wallet,
-      } as any);
-      if (!out?.hash) throw new Error("No transaction hash returned");
-      hash = out.hash;
+      const T = tokenOn(network, tok)!;
+      if (network === "arc") {
+        // One transaction: Multicall3From keeps the sender as msg.sender for every transfer. All legs succeed or none do.
+        const provider = await wallet.getEthereumProvider();
+        hash = await sendExternalTransfer(provider, wallet.address, ARC_MULTICALL3FROM, encodeArcBatch(T.address, plan.map((r) => ({ to: r.address, units: r.units }))), "arc");
+      } else {
+        const calls = plan.map((r) => ({ to: T.address, data: encodeTransfer(r.address, r.units) }));
+        const out: any = await sendTransaction({
+          transaction: { type: 118, chainId: CHAIN_ID, feeToken: T.address, calls },
+          wallet,
+        } as any);
+        if (!out?.hash) throw new Error("No transaction hash returned");
+        hash = out.hash;
+      }
       setBatchHash(hash);
     } catch (e: any) {
       const detail = String(e?.shortMessage || e?.message || e).slice(0, 220);
@@ -265,7 +277,8 @@ export default function BulkSend() {
         method: "POST",
         body: JSON.stringify({
           txHash: hash,
-          token: tokenBySymbol(tok)?.address,
+          token: tokenOn(network, tok)?.address,
+          network,
           items: plan.map((x) => ({ to: x.address, amount: x.amount, memo: x.note || undefined, recipientEmail: x.email, escrowId: x.escrowId })),
         }),
       });
@@ -283,6 +296,7 @@ export default function BulkSend() {
 
   if (!ready || !authenticated || !me) return <Loader />;
 
+  const NN = NETWORKS[network].name.replace(" Mainnet", "");
   const planTotal = plan.reduce((a, r) => a + r.units, BigInt(0));
   const origin = typeof window !== "undefined" ? window.location.origin : "";
   const allOk = results.length === plan.length && plan.length > 0 && results.every((r) => r.status === "CONFIRMED");
@@ -299,7 +313,7 @@ export default function BulkSend() {
             <p className="sentlabel">{allOk ? "BATCH SENT ✓" : "BATCH SUBMITTED"}</p>
             <div className="sentamt">${money(planTotal)}</div>
             <p className="sentto">to <b>{plan.length} recipients</b></p>
-            <p className="sentfoot">{allOk ? "Confirmed on Tempo · one transaction · one network fee" : "Tempo is taking a moment to confirm. Check Activity shortly."}</p>
+            <p className="sentfoot">{allOk ? `Confirmed on ${NN} · one transaction · one network fee` : `${NN} is taking a moment to confirm. Check Activity shortly.`}</p>
           </div>
           <div className="list">
             {plan.map((r, i) => {
@@ -308,7 +322,7 @@ export default function BulkSend() {
               return (
                 <div key={i} className="card" style={{ textAlign: "left" }}>
                   <b>{r.label}</b> <span className="small">· ${r.amount} · {KIND[r.kind]}</span>
-                  <div className="small">{res ? (res.status === "CONFIRMED" ? "✓ Confirmed on Tempo" : res.status === "FAILED" ? "Failed" : "Confirming…") : "Recording…"}</div>
+                  <div className="small">{res ? (res.status === "CONFIRMED" ? `✓ Confirmed on ${NN}` : res.status === "FAILED" ? "Failed" : "Confirming…") : "Recording…"}</div>
                   {link && res?.status === "CONFIRMED" && (
                     <div className="cta" style={{ marginTop: 8 }}>
                       <button className="btn" onClick={() => { navigator.clipboard.writeText(link); setCopied(i); setTimeout(() => setCopied(-1), 1500); }}>{copied === i ? "Copied ✓" : "Copy claim link"}</button>
@@ -365,8 +379,8 @@ export default function BulkSend() {
           <div className="card" style={{ width: "100%", textAlign: "left" }}>
             <div className="small">Total</div>
             <div className="amt">${money(planTotal)}</div>
-            <p className="small">{plan.length} recipients · Network: Tempo · Asset: {tok}</p>
-            {plan.some((r) => r.escrowId) && <p className="small">Email and X recipients who don't claim within 30 days are refunded to you.</p>}
+            <p className="small">{plan.length} recipients · Network: {NETWORKS[network].name} · Asset: {tok}</p>
+            {plan.some((r) => r.escrowId) && <p className="small">Email and X recipients who don't claim within {CLAIM_DAYS} days are refunded to you.</p>}
           </div>
           {msg && <p className="small">{msg}</p>}
           <div className="cta">
@@ -380,7 +394,15 @@ export default function BulkSend() {
         <>
           <h1 className="h-sm">Bulk send</h1>
           <div className="form">
-            <TokenPicker value={tok} onChange={setTok} balances={bals} />
+            <div style={{ width: "100%" }}>
+              <div className="small" style={{ fontWeight: 600, marginBottom: 6, textAlign: "left" }}>Network</div>
+              <div className="chips" style={{ marginTop: 0 }}>
+                {(["arc", "tempo"] as NetworkId[]).map((n) => (
+                  <button key={n} type="button" className="chip" aria-pressed={network === n} onClick={() => { if (n !== network) { setNetwork(n); setTok(NETWORKS[n].defaultToken); setBals({}); setMsg(""); } }} style={network === n ? { borderColor: "#0E7C66", color: "#0E7C66", fontWeight: 700 } : undefined}>{NETWORKS[n].name}</button>
+                ))}
+              </div>
+            </div>
+            <TokenPicker value={tok} onChange={setTok} balances={bals} tokens={NETWORKS[network].tokens} />
 
             <div className="bk-sum">
               <span className="l">

@@ -101,6 +101,8 @@ export default function Settings() {
           </button>
         )}
         {addr && <a style={{ ...ROW, ...SEP, color: "inherit" }} href={`${N.explorer}/address/${addr}`} target="_blank" rel="noreferrer"><span>{t("rExplorer")}</span><span aria-hidden>›</span></a>}
+        <a style={{ ...ROW, ...SEP, color: "inherit" }} href="/receive"><span>Receive QR code</span><span aria-hidden>›</span></a>
+        <a style={{ ...ROW, ...SEP, color: "inherit" }} href="/scan"><span>Scan to pay</span><span aria-hidden>›</span></a>
       </div>
 
       <div className="cp-panel" style={{ marginTop: 12 }}>

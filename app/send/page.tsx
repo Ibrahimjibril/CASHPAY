@@ -111,6 +111,7 @@ export default function Send() {
     const sp = new URLSearchParams(window.location.search);
     const u = (sp.get("u") || "").replace(/^@/, "").toLowerCase();
     const x = (sp.get("x") || "").replace(/^@/, "").toLowerCase();
+    const addr = (sp.get("to") || "").trim();
     if (sp.get("amount")) setAmount(sp.get("amount") as string);
     if (sp.get("memo")) setMemo(sp.get("memo") as string);
     if (u) {
@@ -122,6 +123,8 @@ export default function Send() {
         });
     } else if (x) {
       resolveX(x);
+    } else if (isAddress(addr)) {
+      setTo({ label: short(addr), address: addr });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, authenticated, me]);
@@ -262,6 +265,11 @@ export default function Send() {
   return (
     <main className="wrap center">
       <BackButton />
+      {step === "form" && (
+        <a href="/scan" aria-label="Scan to pay" style={{ position: "absolute", top: 14, right: 14, display: "grid", placeItems: "center", width: 42, height: 42, borderRadius: 12, border: "1px solid rgba(127,127,127,.35)", color: "inherit" }}>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16" /></svg>
+        </a>
+      )}
       <a className="brand" href="/dashboard"><img src="/logo.svg" alt="" />CashPay</a>
 
       {step === "done" && done && (

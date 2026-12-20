@@ -9,7 +9,7 @@ CashPay is a stablecoin payments app that runs on **Arc mainnet** by default, wi
 - Security policy: [SECURITY.md](SECURITY.md)
 
 
-**Status:** Live. Tempo Mainnet is functionally tested and has been used with real funds. Arc Mainnet is now the default network: sending to usernames and wallet addresses, balances, the dashboard and activity are implemented on it, but it has not been tested with real funds yet. Email and X claims, refunds and Bulk Send currently run on Tempo, and Arc support for them is in progress. Development and continuous improvements are ongoing.
+**Status:** Live. Arc Mainnet is the default network and Tempo Mainnet is also supported. The core flows (send, email and X claims, refunds and Bulk Send) have been tested manually by the author with small real amounts. Development and continuous improvements are ongoing.
 
 ## The problem
 
@@ -22,7 +22,7 @@ Paying someone online still means asking for bank details or a long wallet addre
 - **Stablecoins:** USDT, USDC, OUSD and pathUSD (TIP-20, 6 decimals). The sender chooses which one to use.
 - **Pay people who are not on CashPay yet.** The payment goes to a one-time escrow wallet. The recipient opens a claim link, signs in with the email or X account the payment was sent to, and the money is sent to their new wallet. If it is not claimed within 15 days, it can be returned to the sender.
 - **X accounts linked to CashPay** receive tips for their handle directly in their wallet, with no claim step.
-- **Bulk Send:** up to 20 recipients (wallets, emails, X handles, usernames) in one Tempo transaction with one signature and one network fee (runs on Tempo today; Arc support is in progress), with a note for each recipient. Each recipient is validated before sending.
+- **Bulk Send:** up to 20 recipients (wallets, emails, X handles, usernames) in one Tempo transaction with one signature and one network fee (one transaction on both networks: batched calls on Tempo, Multicall3From on Arc), with a note for each recipient. Each recipient is validated before sending.
 - **Tips** for CashPay users and X handles, with a shareable card.
 - **Wallet page** with balances per stablecoin, your receive address and history, including deposits sent from other wallets.
 - **Transactions and receipts**, notifications, profile with photo and linked accounts, and six languages (English, Chinese, French, Arabic, Hindi, Hausa).
@@ -47,7 +47,7 @@ CashPay is network-aware. Arc Mainnet is the default network and Tempo Mainnet i
 - Chain: Arc mainnet, chain id 5042. Default RPC: https://rpc.mainnet.arc.io. Explorer: https://explorer.arc.io.
 - USDC is the gas token. The USDC ERC-20 interface (6 decimals) is at 0x3600000000000000000000000000000000000000. The native balance uses 18 decimals, and both share one balance.
 - Payments are standard ERC-20 transfers sent from the user's Privy wallet. The server verifies the receipt and the Transfer log before a payment is marked CONFIRMED.
-- Supported on Arc today: sending to a username or wallet address, balances, dashboard and activity. Email and X claims, refunds and Bulk Send run on Tempo for now.
+- Supported on Arc: sending to a username, wallet address, email or X handle (with claim links and a 15-day refund), Bulk Send in one transaction through Arc's Multicall3From, balances, dashboard and activity.
 
 ### Tempo mainnet (optional)
 
@@ -90,7 +90,7 @@ The browser is never trusted to say a payment succeeded. After a payment is sent
 
 ## Verification status
 
-**Tested manually on Tempo mainnet by the author, with small real amounts**
+**Tested manually on Arc and Tempo mainnet by the author, with small real amounts**
 - Sending payments and Bulk Send.
 - Unclaimed payments held in escrow and returned to the sender after expiry.
 - Deposits from other wallets showing in the wallet history.

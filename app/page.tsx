@@ -7,7 +7,6 @@ const Ic = ({ children }: { children: ReactNode }) => (
   <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>
 );
 const Tick = () => (<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10" /></svg>);
-const Soon = () => (<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8" strokeDasharray="3 3" /></svg>);
 
 const pay = [
   { icon: <Ic><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></Ic>, t: "Email", d: "Send to sarah@gmail.com even if she has never used CashPay. She gets a claim link.", tag: "Tempo" },
@@ -120,7 +119,7 @@ export default function Home() {
         <div className={`${s.grid} ${s.g4}`}>
           {pay.map((p, i) => (
             <R key={p.t} d={i} className={s.cell}>
-              <div className={s.card}><div className={s.ico}>{p.icon}</div><h3>{p.t}</h3><p>{p.d}</p><span className={s.tag}>{p.tag}</span></div>
+              <div className={s.card}><div className={s.ico}>{p.icon}</div><h3>{p.t}</h3><p>{p.d}</p></div>
             </R>
           ))}
         </div>
@@ -169,7 +168,7 @@ export default function Home() {
             <p className={s.kicker}>Bulk Send</p>
             <h2 className={s.h2}>Pay a whole community at once.</h2>
             <p className={s.sub}>Pay up to 20 people from one screen, with one signature and one network fee. Add usernames, emails or X handles, and a note for each person.</p>
-            <p className={s.note}>Bulk Send runs on Tempo today. Arc support is in progress.</p>
+            <p className={s.note}>Bulk Send works on both Arc and Tempo.</p>
           </R>
           <R d={1}>
             <div className={s.list}>
@@ -190,10 +189,10 @@ export default function Home() {
               <div className={s.netHead}><span className={s.netLogo}><img src="/arc-icon.png" alt="" /></span><div><h3>Arc</h3><span className={`${s.badge} ${s.bArc}`}>Default network</span></div></div>
               <ul className={s.ul}>
                 <li><Tick />USDC pays the network fee</li>
-                <li><Tick />Send to usernames and wallet addresses</li>
+                <li><Tick />Pay usernames, wallets, emails and X handles</li>
                 <li><Tick />Balances, dashboard and activity</li>
-                <li className={s.soon}><Soon />Email and X claims, and refunds: in progress</li>
-                <li className={s.soon}><Soon />Bulk Send: in progress</li>
+                <li><Tick />Claim links, with a refund after 15 days if unclaimed</li>
+                <li><Tick />Bulk Send: up to 20 people, one transaction</li>
               </ul>
             </div>
           </R>

@@ -27,7 +27,7 @@ const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 const arcEscrowOn = () => {
   try {
     if (new URLSearchParams(window.location.search).get("arcescrow") === "1") localStorage.setItem("cashpay_arc_escrow", "1");
-    return process.env.NEXT_PUBLIC_ARC_ESCROW === "1" || localStorage.getItem("cashpay_arc_escrow") === "1";
+    return process.env.NEXT_PUBLIC_ARC_ESCROW !== "0";
   } catch { return false; }
 };
 

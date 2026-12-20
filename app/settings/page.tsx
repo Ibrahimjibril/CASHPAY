@@ -82,7 +82,7 @@ export default function Settings() {
               <img src={n === "arc" ? "/arc-icon.png" : "/tempo-icon.svg"} alt="" width={28} height={28} style={{ borderRadius: 8 }} />
               <span>
                 <b style={{ fontSize: 15 }}>{NETWORKS[n].name}</b>{n === DEFAULT_NETWORK && <span style={CHIP}>Default</span>}
-                <div className="cp-muted" style={MUTED}>{n === "arc" ? "USDC pays the network fee" : "Claim links, Bulk Send, TIP-20 stablecoins"}</div>
+                <div className="cp-muted" style={MUTED}>{n === "arc" ? "USDC pays the network fee" : "TIP-20 stablecoins: USDT, USDC.e, OUSD, pathUSD"}</div>
               </span>
             </span>
             {network === n ? <Icon name="check" size={18} /> : <span style={{ width: 18 }} />}

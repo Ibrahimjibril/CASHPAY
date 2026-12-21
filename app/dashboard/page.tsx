@@ -223,10 +223,9 @@ export default function Dashboard() {
         <StatCard tone="indigo" icon="wallet" label={t("statBalance")} value={`$${usd(d.stats.balance.value)}`} change={d.stats.balance.change} spark={d.spark.balance} color="#7f9bff" id="sg2" since={since} onClick={() => setShowAssets(true)} />
         <div className="cp-panel cp-qpanel">
           <div className="cp-ph"><h2>{t("quick")}</h2></div>
-          <div className="cp-qa five">
+          <div className="cp-qa">
             <Link className="cp-q g" href="/send"><span className="arr"><Icon name="arrowR" size={16} /></span><span className="cp-ic green"><Icon name="send" /></span><b>{t("qSend")}</b><span className="s">{t("qSendS")}</span></Link>
-            <Link className="cp-q b" href="/scan"><span className="arr"><Icon name="arrowR" size={16} /></span><span className="cp-ic blue"><QrIco kind="scan" /></span><b>Scan to Pay</b><span className="s">Camera or screenshot</span></Link>
-            <Link className="cp-q p" href="/receive"><span className="arr"><Icon name="arrowR" size={16} /></span><span className="cp-ic purple"><QrIco kind="qr" /></span><b>Receive</b><span className="s">Show your QR code</span></Link>
+            <Link className="cp-q b" href="/convert"><span className="arr"><Icon name="arrowR" size={16} /></span><span className="cp-ic blue"><Icon name="repeat" /></span><b>Convert</b><span className="s">Arc ⇄ Tempo</span></Link>
             <Link className="cp-q p" href="/tips"><span className="arr"><Icon name="arrowR" size={16} /></span><span className="cp-ic purple"><Icon name="userPlus" /></span><b>{t("qTip")}</b><span className="s">{t("qTipS")}</span></Link>
             <Link className="cp-q b" href="/send/bulk"><span className="arr"><Icon name="arrowR" size={16} /></span><span className="cp-ic blue"><Icon name="users" /></span><b>{t("qBulk")}</b><span className="s">{t("qBulkS")}</span></Link>
           </div>

@@ -46,3 +46,11 @@ export async function injectedProvider(expect: string | null): Promise<{ provide
   if (expect && address.toLowerCase() !== expect.toLowerCase()) throw new Error("Wallet mismatch");
   return { provider: eth, address };
 }
+
+// A plain EVM transaction (any contract call) from an embedded or external wallet, after switching to the network.
+export async function sendEvmTx(provider: any, from: string, tx: { to: string; data?: string; value?: string }, network: NetworkId = "tempo"): Promise<string> {
+  await ensureTempo(provider, network);
+  const h = await provider.request({ method: "eth_sendTransaction", params: [{ from, to: tx.to, data: tx.data || "0x", value: tx.value || "0x0" }] });
+  if (!h) throw new Error("No transaction hash returned");
+  return String(h);
+}

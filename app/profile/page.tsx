@@ -43,6 +43,7 @@ const SEP: CSSProperties = { borderTop: "1px solid rgba(127,127,127,.2)" };
 const TXT: CSSProperties = { minWidth: 0, flex: "1 1 200px" };
 const SMALL: CSSProperties = { minHeight: 36, padding: "0 14px", fontSize: 14 };
 const NOTE: CSSProperties = { fontSize: 13, margin: "6px 0 0" };
+const CHIP2: CSSProperties = { fontSize: 12.5, fontWeight: 600, padding: "3px 10px", borderRadius: 999, background: "rgba(127,127,127,.16)", border: "1px solid rgba(255,255,255,.14)", color: "inherit" };
 const CHIP: CSSProperties = { fontSize: 12, fontWeight: 600, padding: "2px 9px", borderRadius: 999, border: "1px solid rgba(25,227,165,.45)", color: "#19e3a5", whiteSpace: "nowrap" };
 
 export default function ProfilePage() {
@@ -211,20 +212,26 @@ export default function ProfilePage() {
         </div>
       </div>
 
-      <div className="cp-panel">
-        <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-          <Avatar key={v} username={p.username} name={p.display_name} size={64} v={v} />
+      <div className="cp-panel" style={{ position: "relative", overflow: "hidden", padding: 20, border: "1px solid rgba(25,227,165,.35)", background: "linear-gradient(135deg, rgba(25,227,165,.20) 0%, rgba(14,124,102,.12) 42%, rgba(59,75,214,.14) 100%)" }}>
+        <img src="/logo.svg" alt="" aria-hidden="true" style={{ position: "absolute", right: -34, bottom: -44, width: 210, height: 210, opacity: 0.12, pointerEvents: "none" }} />
+        <div style={{ position: "relative", display: "flex", alignItems: "center", gap: 16 }}>
+          <div style={{ padding: 3, borderRadius: "50%", background: "linear-gradient(135deg,#19e3a5,#2bb394 55%,#7be8c9)", boxShadow: "0 8px 24px rgba(25,227,165,.25)", flex: "none" }}>
+            <Avatar key={v} username={p.username} name={p.display_name} size={72} v={v} />
+          </div>
           <div style={{ minWidth: 0 }}>
-            <h2 style={{ ...H2, fontSize: 18 }}>{p.display_name}</h2>
-            <div className="cp-muted" style={{ fontSize: 13 }}>@{p.username}{p.wallet_address ? ` · ${shortAddr(p.wallet_address)}` : ""}</div>
+            <h2 style={{ ...H2, fontSize: 20 }}>{p.display_name}</h2>
+            <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 6 }}>
+              <span style={CHIP2}>@{p.username}</span>
+              {p.wallet_address && <span style={CHIP2}>{shortAddr(p.wallet_address)}</span>}
+            </div>
           </div>
         </div>
         <input ref={fileRef} type="file" accept="image/*" hidden onChange={pick} />
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 12 }}>
+        <div style={{ position: "relative", display: "flex", gap: 8, flexWrap: "wrap", marginTop: 16 }}>
           <button className="cp-btn primary" style={SMALL} disabled={busy} onClick={() => fileRef.current?.click()}>{busy ? "Please wait…" : "Change photo"}</button>
           <button className="cp-btn ghost" style={SMALL} disabled={busy} onClick={removePhoto}>Remove photo</button>
         </div>
-        {photoMsg && <p className="cp-muted" style={NOTE}>{photoMsg}</p>}
+        {photoMsg && <p className="cp-muted" style={{ ...NOTE, position: "relative" }}>{photoMsg}</p>}
       </div>
 
       <div className="cp-panel" style={{ marginTop: 12 }}>

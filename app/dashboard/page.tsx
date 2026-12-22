@@ -31,6 +31,7 @@ function StatCard({ tone, icon, label, value, change, spark, color, id, since, o
   const up = change >= 0;
   return (
     <div className={`cp-stat ${tone}${onClick ? " tap" : ""}`} onClick={onClick} role={onClick ? "button" : undefined} tabIndex={onClick ? 0 : undefined}>
+      {tone === "indigo" && <img className="cp-wm" src="/logo-watermark.svg" alt="" aria-hidden="true" />}
       <div className="top">
         <div className="cp-ic"><Icon name={icon} size={26} /></div>
         <div>

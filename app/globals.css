@@ -446,3 +446,9 @@ a.cp-stat{display:block}
 .cp-promo > :last-child{pointer-events:none}
 @media(max-height:860px){.cp-promo p,.cp-promo .cp-ic{display:none}}
 @media(max-width:1100px){.cp-side{max-height:100vh;max-height:100dvh}}
+
+/* CashPay logo watermark on balance cards */
+.cp-stat.indigo{position:relative;overflow:hidden}
+.cp-stat.indigo .top{position:relative;z-index:1}
+.cp-wm{position:absolute;right:-30px;bottom:-40px;width:190px;height:190px;pointer-events:none}
+.cp-modal{background-image:url(/logo-watermark.svg);background-repeat:no-repeat;background-position:right -30px bottom -40px;background-size:190px}

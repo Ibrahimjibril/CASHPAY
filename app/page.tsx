@@ -1,6 +1,7 @@
 import { Fragment, type CSSProperties, type ReactNode } from "react";
 import s from "./landing.module.css";
 import LandingFx from "./components/LandingFx";
+import { WhatsAppIcon, TelegramIcon } from "./components/SocialIcons";
 
 const XIcon = () => (<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" /></svg>);
 const Ic = ({ children }: { children: ReactNode }) => (
@@ -207,6 +208,15 @@ export default function Home() {
               </ul>
             </div>
           </R>
+        </div>
+      </div></section>
+
+      <section className={s.sec}><div className={s.wrap}>
+        <R><p className={s.kicker}>Roadmap</p><h2 className={s.h2}>What’s coming next.</h2><p className={s.sub}>These are on our roadmap and are not live yet.</p></R>
+        <div className={`${s.grid} ${s.g3}`}>
+          <R d={0} className={s.cell}><div className={s.card}><div className={s.ico}><WhatsAppIcon size={22} /></div><h3>WhatsApp</h3><p>Send, receive and manage stablecoin payments inside WhatsApp.</p><span className={s.tag}>Soon</span></div></R>
+          <R d={1} className={s.cell}><div className={s.card}><div className={s.ico}><TelegramIcon size={22} /></div><h3>Telegram</h3><p>Pay people and share payment links without leaving Telegram.</p><span className={s.tag}>Soon</span></div></R>
+          <R d={2} className={s.cell}><div className={s.card}><div className={s.ico}><Ic><path d="M3 10 12 4l9 6" /><path d="M5 10v8M9 10v8M15 10v8M19 10v8M3 20h18" /></Ic></div><h3>Cash out to your local bank</h3><p>Withdraw to a local bank account in your own currency, in more and more countries.</p><span className={s.tag}>Soon</span></div></R>
         </div>
       </div></section>
 

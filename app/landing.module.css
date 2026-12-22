@@ -168,3 +168,5 @@
 .mtrack{flex-wrap:wrap;width:auto}
 .fx [data-reveal]{opacity:1;transform:none}
 }
+.g3{grid-template-columns:1fr}
+@media(min-width:760px){.g3{grid-template-columns:repeat(3,1fr)}}

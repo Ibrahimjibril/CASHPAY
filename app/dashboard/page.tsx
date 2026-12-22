@@ -1,4 +1,5 @@
 "use client";
+import { WhatsAppIcon, TelegramIcon } from "@/app/components/SocialIcons";
 import NetworkPill from "@/app/components/NetworkPill";
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -43,37 +44,6 @@ function StatCard({ tone, icon, label, value, change, spark, color, id, since, o
       </div>
       <Spark data={spark} color={color} id={id} />
     </div>
-  );
-}
-
-function SettingsTile({ label, title, sub }: { label: string; title: string; sub: string }) {
-  return (
-    <Link className="cp-stat orange" href="/settings">
-      <div className="top">
-        <div className="cp-ic"><Icon name="settings" size={26} /></div>
-        <div>
-          <div className="lab">{label}</div>
-          <div className="val">{title}</div>
-          <div className="chg" style={{ color: "#ffd9a0" }}><Icon name="arrowR" size={14} /></div>
-          <div className="since">{sub}</div>
-        </div>
-      </div>
-    </Link>
-  );
-}
-
-function QrIco({ kind }: { kind: "scan" | "qr" }) {
-  return (
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      {kind === "scan" ? (
-        <path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16" />
-      ) : (
-        <>
-          <rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" />
-          <path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M20 20h.01M17 20v-3" />
-        </>
-      )}
-    </svg>
   );
 }
 
@@ -237,7 +207,22 @@ export default function Dashboard() {
         <StatCard tone="green" icon="users" label={t("statPeople")} value={(d.stats.people?.value ?? 0).toLocaleString("en-US")} change={d.stats.people?.change ?? 0} spark={d.spark.people ?? []} color="#19e3a5" id="sg1" since={since} />
         <StatCard tone="blue" icon="send" label={t("statTips")} value={`$${usd(d.stats.tips.value)}`} change={d.stats.tips.change} spark={d.spark.tips} color="#58b0ff" id="sg3" since={since} />
         <StatCard tone="violet" icon="repeat" label={t("statTx")} value={d.stats.tx.value.toLocaleString("en-US")} change={d.stats.tx.change} spark={d.spark.tx} color="#a394ff" id="sg4" since={since} />
-        <SettingsTile label={t("sProfile")} title={t("qSet")} sub={t("qSetS")} />
+      </div>
+
+      <div className="cp-soon">
+        <div className="cp-soon-h"><b>Coming soon</b><span>On our roadmap. Not live yet.</span></div>
+        <div className="cp-soon-grid">
+          <div className="cp-soon-card" aria-disabled="true">
+            <span className="cp-soon-ic wa"><WhatsAppIcon size={24} /></span>
+            <div className="cp-soon-t"><b>WhatsApp</b><span>Send and receive money in your chats</span></div>
+            <span className="cp-soon-b"><i>New</i>Soon</span>
+          </div>
+          <div className="cp-soon-card" aria-disabled="true">
+            <span className="cp-soon-ic tg"><TelegramIcon size={24} /></span>
+            <div className="cp-soon-t"><b>Telegram</b><span>Pay people right inside Telegram</span></div>
+            <span className="cp-soon-b"><i>New</i>Soon</span>
+          </div>
+        </div>
       </div>
 
       <div className="cp-left">
